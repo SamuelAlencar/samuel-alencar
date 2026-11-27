@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { Icon } from "./ui-icon";
 
 const links = [["experiencias", "Experiências"], ["projetos", "Projetos"], ["habilidades", "Competências"], ["contato", "Contato"]];
@@ -9,6 +10,8 @@ export default function Navigation() {
   const [open, setOpen] = useState(false);
   const [dark, setDark] = useState(false);
   const [active, setActive] = useState("");
+  const pathname = usePathname();
+  const isStudies = pathname.startsWith("/estudos");
 
   useEffect(() => {
     if (open) document.querySelector<HTMLAnchorElement>("#main-navigation a")?.focus({ preventScroll: true });
@@ -42,12 +45,13 @@ export default function Navigation() {
       }
     }}>
       <div className="header-inner container">
-        <a className="brand" href="#inicio" aria-label="Samuel Alencar — início" onClick={() => setOpen(false)}>
+        <a className="brand" href="/" aria-label="Samuel Alencar — início" onClick={() => setOpen(false)}>
           <span className="brand-monogram">sa<span>.</span></span>
           <span className="brand-name">Samuel Alencar<span>DESENVOLVEDOR DE SOFTWARE</span></span>
         </a>
         <nav id="main-navigation" className={`navigation ${open ? "is-open" : ""}`} aria-label="Navegação principal">
-          {links.map(([id, label]) => <a key={id} href={`#${id}`} className={active === id ? "active" : ""} aria-current={active === id ? "location" : undefined} onClick={() => setOpen(false)}>{label}</a>)}
+          <a href="/estudos" className={isStudies ? "active" : ""} aria-current={isStudies ? "page" : undefined} onClick={() => setOpen(false)}>Estudos</a>
+          {links.map(([id, label]) => <a key={id} href={isStudies ? `/#${id}` : `#${id}`} className={!isStudies && active === id ? "active" : ""} aria-current={!isStudies && active === id ? "location" : undefined} onClick={() => setOpen(false)}>{label}</a>)}
           <a className="mobile-contact" href="#contato" onClick={() => setOpen(false)}>Vamos conversar <Icon name="arrow" size={16} /></a>
         </nav>
         <div className="header-actions">
