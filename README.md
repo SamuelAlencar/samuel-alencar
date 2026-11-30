@@ -22,6 +22,16 @@ npm run typecheck
 
 Após a compilação, `npm start` executa a versão de produção.
 
+## Persistência dos estudos (Supabase)
+
+Os quizzes e o ponto de leitura dos slides são persistidos no Supabase. O projeto usa uma identidade anônima do Supabase Auth para não exigir cadastro nesta primeira versão; quando houver login, essa identidade pode ser vinculada à conta do aluno.
+
+1. Crie um projeto no Supabase e, em **Authentication > Providers > Anonymous**, habilite o acesso anônimo.
+2. Execute, em ordem, os arquivos em [`supabase/migrations/`](supabase/migrations/) no SQL Editor (ou aplique-os via Supabase CLI). Eles criam as tabelas, histórico de tentativas, identificação por e-mail e RLS.
+3. Copie `.env.example` para `.env.local` e informe a URL e a chave pública do projeto. Nunca use a chave `service_role` no navegador.
+
+Sem as variáveis de ambiente, a interface continua funcionando com armazenamento local, para desenvolvimento e implantação gradual.
+
 ## Personalizar o conteúdo
 
 - `app/data/portfolio.ts`: contatos, experiências, formação, cursos e habilidades.

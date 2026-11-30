@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import LessonQuiz from "./lesson-quiz";
 import MarkdownContent from "./markdown-content";
+import { getStudyUserId } from "../lib/supabase/browser";
 
 type Slide = { title: string; content: string };
 
@@ -26,14 +27,17 @@ function SlideMark({ symbol }: { symbol: string }) {
 
 function makeSlides(content: string): Slide[] {
   const sections = content.replace(/\r/g, "").split(/(?=^##\s+)/m);
-  return sections.filter(Boolean).map((section, index) => {
+  return sections.filter((section) => {
+    const title = section.match(/^##\s+(.+)/m)?.[1] ?? "";
+    return Boolean(section.trim()) && !/crit[eé]rios? de conclus[aã]o/i.test(title);
+  }).map((section, index) => {
     const rawTitle = section.match(/^##\s+(.+)/m)?.[1];
     const title = rawTitle ? rawTitle.replace(/^\d+\.\s*/, "") : (index === 0 ? "Introdução" : `Etapa ${index + 1}`);
     return { title, content: section };
   });
 }
 
-export default function LessonSlides({ content, storageKey, answerKey }: { content: string; storageKey: string; answerKey: string[] }) {
+export default function LessonSlides({ content, storageKey, courseSlug, lessonSlug, answerKey }: { content: string; storageKey: string; courseSlug: string; lessonSlug: string; answerKey: string[] }) {
   const slides = useMemo(() => makeSlides(content), [content]);
   const [current, setCurrent] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -55,9 +59,32 @@ export default function LessonSlides({ content, storageKey, answerKey }: { conte
   }, [slides.length]);
 
   useEffect(() => {
+    let active = true;
+    async function restoreProgress() {
+      // Um link direto para um slide sempre tem precedência sobre o ponto salvo.
+      if (window.location.hash) return;
+      const { supabase, userId } = await getStudyUserId();
+      if (!supabase || !userId) return;
+      const { data } = await supabase.from("study_lesson_progress").select("last_slide").eq("user_id", userId).eq("course_slug", courseSlug).eq("lesson_slug", lessonSlug).maybeSingle();
+      if (active && data?.last_slide) setCurrent(Math.min(Math.max(data.last_slide - 1, 0), slides.length - 1));
+    }
+    void restoreProgress();
+    return () => { active = false; };
+  }, [courseSlug, lessonSlug, slides.length]);
+
+  useEffect(() => {
     window.history.replaceState(null, "", `#slide-${current + 1}`);
     document.getElementById("slide-title")?.focus({ preventScroll: true });
   }, [current]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(async () => {
+      const { supabase, userId } = await getStudyUserId();
+      if (!supabase || !userId) return;
+      await supabase.from("study_lesson_progress").upsert({ user_id: userId, course_slug: courseSlug, lesson_slug: lessonSlug, last_slide: current + 1, updated_at: new Date().toISOString() }, { onConflict: "user_id,course_slug,lesson_slug" });
+    }, 800);
+    return () => window.clearTimeout(timer);
+  }, [courseSlug, current, lessonSlug]);
 
   useEffect(() => {
     const updateFullscreen = () => setIsFullscreen(document.fullscreenElement === presentation.current);
@@ -85,7 +112,7 @@ export default function LessonSlides({ content, storageKey, answerKey }: { conte
       <div className="slide-stage-decoration" aria-hidden="true"><i /><i /><i /></div>
       <header className="slide-stage-header"><div className="slide-mark"><SlideMark symbol={style.symbol} /></div><div><span className="slide-category">{style.label}</span><span className="slide-page">{String(current + 1).padStart(2, "0")} / {String(slides.length).padStart(2, "0")}</span></div></header>
       <h2 id="slide-title" tabIndex={-1}>{slide.title}</h2>
-      {/Exercícios de fixação/i.test(slide.title) ? <LessonQuiz content={slide.content} storageKey={storageKey} answerKey={answerKey} /> : <MarkdownContent content={slide.content.replace(/^##\s+.+\n?/, "")} />}
+      {/Exercícios de fixação/i.test(slide.title) ? <LessonQuiz content={slide.content} storageKey={storageKey} courseSlug={courseSlug} lessonSlug={lessonSlug} answerKey={answerKey} /> : <MarkdownContent content={slide.content.replace(/^##\s+.+\n?/, "")} />}
     </div>
     <nav className="slide-navigation" aria-label="Navegação da apresentação">
       <button type="button" onClick={() => goTo(current - 1)} disabled={current === 0}>← Anterior</button>
