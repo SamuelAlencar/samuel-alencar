@@ -1,6 +1,18 @@
 import type { CSSProperties } from "react";
 
 const paths = {
+  cart: "M2 3h3l3 13h11l3-9H6M10 20a1 1 0 1 1-2 0 1 1 0 1 1 2 0m10 0a1 1 0 1 1-2 0 1 1 0 1 1 2 0",
+  car: "M3 12l3-7h12l3 7v6H3zm0 0h18M5 18v2m14-2v2M6 15h1m10 0h1",
+  screen: "M2 3h20v13H2zM8 21h8m-4-5v5M9 7l-3 3 3 3m6-6 3 3-3 3",
+  server: "M3 3h18v7H3zm0 11h18v7H3zM6 6.5h.5m3 0h.5M6 17.5h.5m3 0h.5",
+  mobile: "M6 2h12v20H6zM10 5h4m-3 14h2",
+  database: "M3 6a9 3 0 1 0 18 0A9 3 0 1 0 3 6v12a9 3 0 1 0 18 0V6M3 12a9 3 0 1 0 18 0",
+  layers: "M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5",
+  loop: "M12 12C9 6 2 4 2 12s7 6 10 0 10-8 10 0-7 6-10 0Z",
+  chip: "M5 5h14v14H5zm4 4h6v6H9zM8 2v3m4-3v3m4-3v3M8 19v3m4-3v3m4-3v3M2 8h3m-3 4h3m-3 4h3M19 8h3m-3 4h3m-3 4h3",
+  shield: "M12 2l9 4v5q0 7-9 11-9-4-9-11V6zM8 12l3 3 5-6",
+  team: "M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM5 21a7 7 0 0 1 14 0M18 6q5 3 1 7 4 1 4 7M6 6q-5 3-1 7-4 1-4 7",
+  degree: "M1 9l11-6 11 6-11 6zM5 12v6q7 5 14 0v-6M23 9v9",
   arrow: "M7 17 17 7M7 7h10v10",
   down: "M12 4v16m-6-6 6 6 6-6",
   download: "M12 3v12m-5-5 5 5 5-5M5 16v5h14v-5",

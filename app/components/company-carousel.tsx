@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 const companies = [
   { name: "CAOA Chery", type: "Empresa", detail: "Responsabilidade técnica por soluções web e mobile, com DevOps, IA aplicada e visão de produto para ferramentas corporativas.", color: "#b89aff" },
-  { name: "Sesc SP", type: "Empresa", detail: "Sustentação e evolução de mais de 20 sistemas, incluindo aplicações de bilheteria, biometria e integração com catracas.", color: "#68c9f0" },
+  { name: "Sesc SP", type: "Empresa", detail: "Sustentei e aprimorei mais de dez sistemas administrativos e integrei as filas virtuais da plataforma Credencial SESC.", color: "#68c9f0" },
   { name: "Salon Line", type: "Empresa", detail: "Implantação e sustentação de e-commerce, conectando Oracle Commerce Cloud, ERP TOTVS e sistemas Linx.", color: "#f396c5" },
   { name: "Carrefour", type: "Empresa", detail: "Evolução de e-commerce, marketplace e back-office, com arquitetura de microfrontends e práticas de DevOps.", color: "#79a9ff" },
   { name: "Compass.UOL", type: "Consultoria", detail: "Implantação, sustentação e evolução de e-commerce para clientes como Livelo e Yamaha, além de outros projetos da consultoria.", color: "#f9ab65" },

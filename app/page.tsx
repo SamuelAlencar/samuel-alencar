@@ -1,35 +1,106 @@
-import Navigation from "./components/navigation";
-import ProjectGallery from "./components/project-gallery";
-import ScrollEffects from "./components/scroll-effects";
+import PortfolioScene from "./components/portfolio-scene";
+import { ProjectDetails, ProjectPreview } from "./components/project-gallery";
 import Skills from "./components/skills";
 import ContactActions from "./components/contact-actions";
-import { Icon } from "./components/ui-icon";
-import { courses, education, experiences, featuredExperiences, profile } from "./data/portfolio";
+import { courses, education, experiences, profile, skillGroups } from "./data/portfolio";
+import { projects } from "./data/projects";
+import styles from "./portfolio.module.css";
+
+const covers: Record<string, string> = {
+  "tok-stok-dev": "tokstok",
+  "sesc-sp": "sesc-bilheteria",
+  "caoa-chery": "caoa-dashboards",
+  "salon-line": "salon-line",
+  carrefour: "carrefour",
+};
+
+function Experience({ job }: { job: (typeof experiences)[number] }) {
+  const cover = projects.find(project => project.id === covers[job.id]);
+  return <>
+    {cover && <ProjectPreview project={cover} />}
+    <h3>{job.role}</h3>
+    <p>{job.description}</p>
+    <ul>{job.highlights.map(text => <li key={text}>{text}</li>)}</ul>
+    <div className="dialog-tags">
+      {job.technologies.map(tech => <span key={tech}>{tech}</span>)}
+    </div>
+    <a href="/curriculo-samuel-alencar.pdf" download>Baixar currículo ↓</a>
+  </>;
+}
+
+const schools = [...new Set(courses.map(course => course.school))];
+const studies = <a href="/estudos">Área de estudos →</a>;
+const english = "Tenho leitura técnica intermediária e escrita básica em inglês. Ainda não uso o idioma em conversas profissionais.";
+const channels = [
+  { title: "LinkedIn", href: profile.linkedin, text: "Acompanhe minha trajetória profissional e entre em contato pelo LinkedIn." },
+  { title: "GitHub", href: profile.github, text: "Explore meus repositórios e projetos de código aberto." },
+  { title: "WhatsApp", href: profile.whatsapp, text: profile.phone },
+];
 
 export default function Home() {
-  return <>
-    <a className="skip-link" href="#conteudo">Pular para o conteúdo</a>
-    <ScrollEffects /><Navigation />
+  return <div className={styles.portfolio}>
+    <a className="skip-link" href="#experiencias">Pular para as experiências</a>
     <main id="conteudo">
-      <section className="hero container" id="inicio" aria-labelledby="hero-title">
-        <div className="hero-copy">
-          <p className="eyebrow hero-eyebrow">SAMUEL ALENCAR · DESENVOLVEDOR DE SOFTWARE</p>
-          <h1 id="hero-title">Produtos digitais que aproximam <span>tecnologia e operação.</span></h1>
-          <p className="hero-description">Atuo no desenvolvimento e na evolução de e-commerces, integrações corporativas e aplicações web. Uno implementação full stack, arquitetura front-end e colaboração técnica para transformar necessidades de negócio em software sustentável.</p>
-          <div className="hero-actions"><a className="button button-primary" href="#experiencias">Ver experiências <Icon name="arrow" size={18} /></a><a className="button button-secondary" href="/curriculo-samuel-alencar.pdf" download>Baixar currículo <Icon name="download" size={17} /></a></div>
-        </div>
-        <aside className="hero-aside" aria-label="Resumo profissional"><span className="hero-aside-label">EM FOCO</span><p>Desenvolvimento full stack, e-commerce, integrações e modernização de aplicações.</p><dl className="hero-metrics"><div><dt>03</dt><dd>versões de e-commerce na Tok&Stok</dd></div><div><dt>20+</dt><dd>sistemas sustentados e evoluídos no SESC</dd></div><div><dt>06</dt><dd>empresas na trajetória</dd></div></dl></aside>
-      </section>
-
-      <section className="experience-feature-section" id="experiencias" aria-labelledby="experiences-title"><div className="container"><div className="section-heading split-heading" data-reveal><div><span className="section-index">01 / EXPERIÊNCIAS EM DESTAQUE</span><h2 id="experiences-title">Projetos com <span>contexto e contribuição.</span></h2></div><p>Uma leitura rápida sobre desafios de negócio, minha atuação técnica e os resultados documentados.</p></div><div className="featured-experiences">{featuredExperiences.map((experience, index) => <article className="featured-experience" key={experience.company} data-reveal><div className="featured-experience-head"><span>0{index + 1}</span><p>{experience.period}</p></div><h3>{experience.company}</h3><h4>{experience.title}</h4><dl><div><dt>Contexto</dt><dd>{experience.context}</dd></div><div><dt>Minha contribuição</dt><dd>{experience.contribution}</dd></div><div><dt>Resultado</dt><dd>{experience.result}</dd></div></dl><div className="tag-list">{experience.technologies.map((technology) => <span key={technology}>{technology}</span>)}</div></article>)}</div></div></section>
-
-      <section className="trajectory-section section container" id="trajetoria" aria-labelledby="trajectory-title"><div className="section-heading split-heading" data-reveal><div><span className="section-index">02 / TRAJETÓRIA COMPLETA</span><h2 id="trajectory-title">Evolução técnica em diferentes <span>contextos de negócio.</span></h2></div><a className="text-link" href="/curriculo-samuel-alencar.pdf" download>Currículo completo <Icon name="download" size={17} /></a></div><div className="experience-list" data-reveal>{experiences.map((experience, index) => <details className="experience-item" key={experience.id} open={index === 0}><summary><span className="experience-period">{experience.period}{index === 0 && <span className="current-badge">ATUALMENTE</span>}</span><span className="experience-summary"><strong>{experience.company}</strong><span>{experience.role}</span></span><span className="experience-toggle" aria-hidden="true"><Icon name="plus" size={18} /></span></summary><div className="experience-content"><p>{experience.description}</p><ul>{experience.highlights.map((item) => <li key={item}>{item}</li>)}</ul><div className="tag-list">{experience.technologies.map((technology) => <span key={technology}>{technology}</span>)}</div></div></details>)}</div></section>
-
-      <section className="skills-section section" id="habilidades" aria-labelledby="skills-title"><div className="container"><div className="section-heading split-heading" data-reveal><div><span className="section-index">03 / COMPETÊNCIAS</span><h2 id="skills-title">Tecnologia a serviço do <span>problema certo.</span></h2></div><p>Da interface à entrega contínua, as ferramentas acompanham o contexto de cada produto.</p></div><div data-reveal><Skills /></div></div></section>
-      <section className="projects-section section" id="projetos" aria-labelledby="projects-title"><div className="container"><div className="section-heading split-heading" data-reveal><div><span className="section-index">04 / PROJETOS</span><h2 id="projects-title">Mais contexto sobre o que <span>ajudei a construir.</span></h2></div><p>Detalhes de e-commerce, aplicações internas, integrações e iniciativas em avaliação.</p></div><ProjectGallery /></div></section>
-      <section className="education-section section container" id="formacao" aria-labelledby="education-title"><div className="section-heading" data-reveal><span className="section-index">05 / FORMAÇÃO</span><h2 id="education-title">Aprendizado como parte da <span>prática profissional.</span></h2></div><div className="education-grid" data-reveal>{education.map((item) => <article className="education-card" key={item.degree}><span>{item.period}</span><div><h3>{item.degree}</h3><p>{item.school}</p></div></article>)}</div><details className="courses-disclosure"><summary>Cursos e especializações <span>{courses.length} cursos <Icon name="plus" size={18} /></span></summary><div className="courses-grid">{courses.map((course) => <article key={course.title}><span>{course.year}</span><h3>{course.title}</h3><p>{course.school}</p></article>)}</div></details></section>
-      <section className="contact-section" id="contato" aria-labelledby="contact-title"><div className="container contact-inner" data-reveal><div className="contact-copy"><span className="section-index">06 / CONTATO</span><h2 id="contact-title">Vamos conversar sobre o próximo <span>desafio.</span></h2><p>Disponível para conversar sobre produtos digitais, e-commerce, integrações e evolução de aplicações.</p><ContactActions /></div><div className="social-links"><a href={profile.linkedin} target="_blank" rel="noopener noreferrer"><span><b aria-hidden="true">in</b> LinkedIn</span><Icon name="arrow" size={19} /></a><a href={profile.github} target="_blank" rel="noopener noreferrer"><span><Icon name="github" size={19} /> GitHub</span><Icon name="arrow" size={19} /></a><a href={profile.whatsapp} target="_blank" rel="noopener noreferrer"><span><Icon name="mail" size={19} /> WhatsApp</span><Icon name="arrow" size={19} /></a></div></div></section>
+      <PortfolioScene networks={{
+        experiencias: experiences.map(job => ({
+          id: job.id,
+          title: job.id === "tok-stok-marketing" ? "Tok&Stok · Marketing" :
+            job.id === "tok-stok-dev" ? "Tok&Stok · Web" : job.company,
+          meta: job.period, summary: job.description, subtitle: job.role,
+          detail: <Experience job={job} />,
+        })),
+        projetos: projects.map(project => ({
+          id: project.id, title: project.title, category: project.category,
+          image: project.image, summary: project.summary, preview: project.technologies,
+          meta: project.category + " · " + project.status,
+          detail: <ProjectDetails project={project} />,
+        })),
+        habilidades: skillGroups.map(group => ({
+          id: group.id, title: group.label, preview: group.skills.slice(0, 6), summary: group.application,
+          detail: <Skills group={group} />,
+        })),
+        formacao: [
+          ...education.map(item => ({
+            id: item.school, title: item.school, meta: item.period, summary: item.degree,
+            detail: <><p>{item.degree}</p>{studies}</>,
+          })),
+          ...schools.map(school => {
+            const list = courses.filter(course => course.school === school);
+            return {
+              id: school, title: school, summary: list.map(course => course.title).join(" · "), meta: list.length === 1 ? "1 curso" : list.length + " cursos",
+              detail: <>
+                <ul>{list.map(course => <li key={course.title}>{course.title} · {course.year}</li>)}</ul>
+                {studies}
+              </>,
+            };
+          }),
+          {
+            id: "ingles", title: "Inglês", meta: "Idiomas", summary: english,
+            detail: <p>{english}</p>,
+          },
+        ],
+        contato: [
+          {
+            id: "email", title: "E-mail", meta: profile.location,
+            detail: <>
+              <p>Quer conversar sobre desenvolvimento full stack, modernização de sistemas ou e-commerce? Escreva para mim.</p>
+              <ContactActions />
+            </>,
+          },
+          ...channels.map(channel => ({
+            id: channel.title, title: channel.title,
+            detail: <>
+              <p>{channel.text}</p>
+              <a href={channel.href} target="_blank" rel="noopener noreferrer">Abrir {channel.title} ↗</a>
+            </>,
+          })),
+          {
+            id: "cv", title: "Currículo", meta: "PDF",
+            detail: <><p>Samuel do Nascimento de Alencar · Desenvolvedor Full Stack Sênior | Software Engineer</p>
+              <a href="/curriculo-samuel-alencar.pdf" download>Baixar currículo ↓</a></>,
+          },
+        ],
+      }} />
     </main>
-    <footer className="site-footer container"><a className="footer-brand" href="#inicio">SA<span>.</span></a><span>© {new Date().getFullYear()} Samuel Alencar</span><a className="back-top" href="#inicio">Voltar ao topo <Icon name="arrow" size={16} /></a></footer>
-  </>;
+  </div>;
 }

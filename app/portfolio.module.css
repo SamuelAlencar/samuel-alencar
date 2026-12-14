@@ -1,0 +1,11 @@
+.portfolio {
+  --background: #101114;
+  --text: #f2f1ed;
+  --line: #38393d;
+  --accent: #6182ff;
+  --dark: #0c1016;
+  min-height: 100svh;
+  background: var(--background);
+  color: var(--text);
+  color-scheme: dark;
+}

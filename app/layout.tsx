@@ -15,12 +15,15 @@ const manrope = localFont({
   display: "swap",
 });
 
+const title = "Samuel Alencar — Desenvolvedor Full Stack Sênior | Software Engineer";
+const description = "Há mais de 14 anos desenvolvo software para varejo, e-commerce, serviços e o setor automotivo. Conheça meus projetos na Tok&Stok, no Carrefour, no Sesc SP e na CAOA.";
+
 export const metadata: Metadata = {
-  title: "Samuel Alencar — Analista de Sistemas e Full Stack Sênior",
-  description: "Portfólio de Samuel Alencar, Analista de Sistemas e Desenvolvedor Full Stack Sênior com experiência em liderança técnica, e-commerce, integrações, DevOps e IA aplicada.",
+  title,
+  description,
   openGraph: {
-    title: "Samuel Alencar — Full Stack Sênior e liderança técnica",
-    description: "Aplicações web e mobile, e-commerce, integrações, DevOps e IA aplicada com visão de negócio.",
+    title,
+    description,
     locale: "pt_BR",
     type: "website",
   },

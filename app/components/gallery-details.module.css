@@ -1,0 +1,62 @@
+.dialog {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  border: 0;
+  padding: 0 4vw;
+  background: #101114;
+  color: #eeedea;
+  overscroll-behavior: contain;
+  overflow: auto;
+  cursor: auto;
+}
+.dialog::backdrop { background: #101114; }
+.toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  background: linear-gradient(#101114 70%, transparent);
+  padding: 20px 0 30px;
+  font: 12px var(--font-mono);
+}
+.toolbar span { margin: 0 10px 0 auto; }
+.toolbar button {
+  background: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 32px;
+  border: 1px solid #595a61;
+}
+.toolbar button:first-child { background: #eeedea; color: #111; padding-inline: 20px; width: auto; text-transform: uppercase; }
+.toolbar button:hover { background: #5375fe; color: white; }
+.content { padding: 6vh 0 10vh; font-size: clamp(16px, 1.45vw, 23px); line-height: 1.5; }
+.content h2, .next {
+  font-size: clamp(40px, 7.8vw, 144px);
+  line-height: .98;
+  letter-spacing: -.065em;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.content h2 { margin: .25em 0 .6em; }
+.content h3 { margin: 1.5em 0 .6em; font-size: 1.5em; letter-spacing: -.04em; }
+.content p, .content li { max-width: 70ch; margin: .7em 0; color: #cbccd1; }
+.content > a { display: inline-block; border-bottom: 1px solid; margin-top: 1.6em; }
+.content small { display: block; margin: 14px 0; font: 13px/1.5 var(--font-mono); color: #acaeb6; letter-spacing: 0; }
+.content :global(.project-preview) { width: 100%; height: auto; aspect-ratio: 2; border: 0; border-radius: 1.2vw; background: #08090b; }
+.content :global(.project-image) { object-fit: contain; padding: 0; }
+.content :global(.dialog-tags span) { color: #ddd; border-color: #43444b; font-size: 14px; border-radius: 30px; padding: 6px 12px; }
+.content :global(.email-row) { flex-wrap: wrap; }
+.content :global(.copy-button) { width: 44px; height: 44px; }
+.next { display: block; width: 100%; text-align: left; border-top: 1px solid #38393d; margin-top: 12vh; padding: 6vh 0 0; background: none; }
+.next:hover { color: #6781ff; }
+@media (prefers-reduced-motion: no-preference) {
+  .content { animation: rise .35s ease-out; }
+  @keyframes rise { from { opacity: 0; transform: translateY(20px); } }
+}

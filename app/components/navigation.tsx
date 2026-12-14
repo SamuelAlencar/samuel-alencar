@@ -4,11 +4,11 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Icon } from "./ui-icon";
 
-const links = [["experiencias", "Experiências"], ["projetos", "Projetos"], ["habilidades", "Competências"], ["contato", "Contato"]];
+const links = [["experiencias", "Experiências"], ["projetos", "Projetos"], ["habilidades", "Competências"], ["formacao", "Formação"], ["contato", "Contato"]];
 
-export default function Navigation() {
+export default function Navigation({ defaultDark = false }: { defaultDark?: boolean }) {
   const [open, setOpen] = useState(false);
-  const [dark, setDark] = useState(false);
+  const [dark, setDark] = useState(defaultDark);
   const [active, setActive] = useState("");
   const pathname = usePathname();
   const isStudies = pathname.startsWith("/estudos");
@@ -19,16 +19,21 @@ export default function Navigation() {
 
   useEffect(() => {
     try {
-      const saved = localStorage.getItem("portfolio-theme") === "dark";
+      const theme = localStorage.getItem("portfolio-theme");
+      const saved = theme === null ? defaultDark : theme === "dark";
       setDark(saved);
       document.documentElement.dataset.theme = saved ? "dark" : "light";
     } catch { /* A navegação continua funcionando quando o armazenamento está bloqueado. */ }
+    const scene = document.getElementById("inicio");
+    const syncStation = () => setActive(scene?.dataset.station || "");
+    syncStation();
+    window.addEventListener("portfolio-station", syncStation);
     const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => { if (entry.isIntersecting) setActive(entry.target.id); });
+      entries.forEach((entry) => { if (entry.isIntersecting) setActive(entry.target === scene ? scene.dataset.station || "" : entry.target.id); });
     }, { rootMargin: "-15% 0px -60% 0px" });
     document.querySelectorAll("main > section[id]").forEach((section) => observer.observe(section));
-    return () => observer.disconnect();
-  }, []);
+    return () => { observer.disconnect(); window.removeEventListener("portfolio-station", syncStation); };
+  }, [defaultDark]);
 
   function toggleTheme() {
     const next = !dark;
@@ -52,11 +57,11 @@ export default function Navigation() {
         <nav id="main-navigation" className={`navigation ${open ? "is-open" : ""}`} aria-label="Navegação principal">
           <a href="/estudos" className={isStudies ? "active" : ""} aria-current={isStudies ? "page" : undefined} onClick={() => setOpen(false)}>Estudos</a>
           {links.map(([id, label]) => <a key={id} href={isStudies ? `/#${id}` : `#${id}`} className={!isStudies && active === id ? "active" : ""} aria-current={!isStudies && active === id ? "location" : undefined} onClick={() => setOpen(false)}>{label}</a>)}
-          <a className="mobile-contact" href="#contato" onClick={() => setOpen(false)}>Vamos conversar <Icon name="arrow" size={16} /></a>
+          <a className="mobile-contact" href={isStudies ? "/#contato" : "#contato"} onClick={() => setOpen(false)}>Vamos conversar <Icon name="arrow" size={16} /></a>
         </nav>
         <div className="header-actions">
           <button className="icon-button theme-toggle" aria-label={dark ? "Ativar tema claro" : "Ativar tema escuro"} onClick={toggleTheme}><Icon name={dark ? "sun" : "moon"} size={18} /></button>
-          <a className="header-contact" href="#contato">Vamos conversar <Icon name="arrow" size={16} /></a>
+          <a className="header-contact" href={isStudies ? "/#contato" : "#contato"}>Vamos conversar <Icon name="arrow" size={16} /></a>
           <button id="menu-toggle" className="icon-button menu-toggle" aria-expanded={open} aria-controls="main-navigation" aria-label={open ? "Fechar menu" : "Abrir menu"} onClick={() => setOpen(!open)}><Icon name={open ? "close" : "menu"} /></button>
         </div>
       </div>
