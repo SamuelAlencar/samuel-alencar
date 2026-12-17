@@ -1,3 +1,5 @@
+import type { VisitPose } from "./guide-idle-visit";
+
 type Pen = CanvasRenderingContext2D;
 
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
@@ -82,11 +84,36 @@ function arch(night: boolean) {
 
 type GuidePose = { gazeX: number; gazeY: number; reach: number };
 
-function guide(p: Pen, x: number, y: number, size: number, phase: number, pose: GuidePose) {
+function guide(p: Pen, x: number, y: number, size: number, phase: number, pose: GuidePose, blink: number, materialization: number, visit: VisitPose | null) {
+  if (materialization === 0) return;
   const { gazeX, gazeY, reach } = pose;
   p.save();
   p.translate(x, y);
   p.scale(size / 100, size / 100);
+  if (materialization < 1) {
+    // The same scan removes the guide from head to toe and rebuilds it in reverse.
+    const scanY = 8 - 116 * smooth(materialization);
+    const glow = Math.sin(materialization * Math.PI);
+    p.save();
+    p.globalAlpha = glow;
+    p.strokeStyle = "#a4ffff";
+    p.shadowColor = "#547aff";
+    p.shadowBlur = Math.min(size * .09, 12);
+    p.lineWidth = 2.5;
+    p.beginPath();
+    p.ellipse(0, scanY, 48, 4, 0, 0, Math.PI * 2);
+    p.stroke();
+    p.fillStyle = "#b8faff";
+    for (let i = 0; i < 12; i++) {
+      const drift = (i * .618 + 1 - materialization) % 1;
+      p.globalAlpha = glow * (1 - drift);
+      p.fillRect(Math.sin(i * 2.4) * (30 + drift * 18), scanY - drift * 24, 2, 3);
+    }
+    p.restore();
+    p.beginPath();
+    p.rect(-80, scanY, 160, 120);
+    p.clip();
+  }
   p.fillStyle = "#10184049";
   p.beginPath(); p.ellipse(0, 0, 40, 7, 0, 0, 7); p.fill();
   function capsule(left: number, top: number, w: number, h: number, fill: string | CanvasGradient) {
@@ -99,9 +126,12 @@ function guide(p: Pen, x: number, y: number, size: number, phase: number, pose: 
     p.translate(side * 27, -41 + side * Math.sin(phase) * 7);
     // Open both arms, lifting the shoulder on the cursor's side farther.
     p.rotate(-side * reach * (1.35 + side * gazeX * .65 - gazeY * .4));
-    capsule(-8, -6, 16, 28 + reach * 4, "#4266fd");
+    if (side === 1 && visit) p.rotate(-visit.wave);
+    const shorten = side === 1 && visit ? visit.knock * 18 : 0;
+    capsule(-8, -6, 16, 28 + reach * 4 - shorten, "#4266fd");
     p.restore();
   }
+  p.save();
   p.translate(0, -Math.abs(Math.sin(phase)) * 4);
   capsule(-22, -52, 44, 37, "#e5f2ff");
   // Pivot at the neck, then shift the visor and eyes within the shell.
@@ -116,29 +146,55 @@ function guide(p: Pen, x: number, y: number, size: number, phase: number, pose: 
   p.translate(gazeX * 5, gazeY * 4);
   capsule(-30, -83, 60, 34, "#101939");
   p.translate(gazeX * 6, gazeY * 4);
-  for (const side of [-1, 1]) capsule(side * 13 - 4, -75, 8, 16, "#a4ffff");
+  // Close quickly, hold a thin line, then ease back to the full eye height.
+  const openness = blink < .32 ? 1 - smooth(blink / .32) : smooth((blink - .43) / .57);
+  const eyeHeight = 1.5 + 14.5 * openness;
+  for (const side of [-1, 1]) capsule(side * 13 - 4, -75 + (16 - eyeHeight) * .65, 8, eyeHeight, "#a4ffff");
+  p.restore();
+  if (visit && (visit.knock > 0 || visit.ripple !== null)) {
+    // Foreshorten the arm and bring the knuckles in front of the body at contact.
+    const handX = 27 + 4 * visit.knock;
+    const handY = -27 - 15 * visit.knock;
+    p.fillStyle = "#6586ff";
+    p.globalAlpha = visit.knock;
+    p.beginPath();
+    p.arc(handX, handY, 6 + 5 * visit.knock, 0, Math.PI * 2);
+    p.fill();
+    if (visit.ripple !== null) {
+      p.globalAlpha = .8 * (1 - visit.ripple);
+      p.strokeStyle = "#b8faff";
+      p.lineWidth = 1.5;
+      p.beginPath();
+      p.arc(31, -42, 11 + 16 * visit.ripple, 0, Math.PI * 2);
+      p.stroke();
+    }
+  }
   p.restore();
 }
 
-export function createTunnelLights(canvas: HTMLCanvasElement) {
+export function createTunnelLights(canvas: HTMLCanvasElement, foreground: HTMLCanvasElement) {
   const context = canvas.getContext("2d");
   if (!context) return;
   const p = context;
+  const front = foreground.getContext("2d");
   const clouds = texture(896, 320, sky);
   const gates = [arch(false), arch(true)];
   const pose: GuidePose = { gazeX: 0, gazeY: 0, reach: 0 };
   let width = 0, height = 0;
+  let backdrop: { position: number; sway: number; look: number; night: number; guide: ReturnType<typeof drawCorridor> } | null = null;
   function resize(w: number, h: number) {
     width = w; height = h;
     const ratio = Math.min(devicePixelRatio || 1, 1.6, Math.sqrt(2600000 / (w * h)));
     canvas.width = Math.round(w * ratio);
     canvas.height = Math.round(h * ratio);
     p.setTransform(ratio, 0, 0, ratio, 0, 0);
+    foreground.width = canvas.width;
+    foreground.height = canvas.height;
+    front?.setTransform(ratio, 0, 0, ratio, 0, 0);
+    backdrop = null;
   }
 
-  function draw(position: number, sway: number, look: number, night: number,
-    pointer: { x: number; y: number } | null, reach: number, blend: number) {
-    if (!width || !height) return;
+  function drawCorridor(position: number, sway: number, look: number, night: number) {
     const w = width, h = height;
     const unit = Math.min(h, w * .94);
     const entrySize = Math.min(h * .24, w * .117);
@@ -277,6 +333,25 @@ export function createTunnelLights(canvas: HTMLCanvasElement) {
     const scale = Math.min(h * .15, unit / Math.max(1, z) * .145) * (1 - inside) + size * inside;
     const x = vanishing + unit * (.04 + Math.sin(position * Math.PI) * .12);
     const phase = position * 57;
+    return { x, feet, scale, phase };
+  }
+
+  function draw(position: number, sway: number, look: number, night: number,
+    pointer: { x: number; y: number } | null, reach: number, blend: number, blink: number, materialization: number, visit: VisitPose | null) {
+    if (!width || !height) return;
+    // During a visit only the foreground needs repainting while the camera is still.
+    const cached = visit && backdrop && backdrop.position === position && backdrop.sway === sway &&
+      backdrop.look === look && backdrop.night === night ? backdrop.guide : null;
+    const home = cached ?? drawCorridor(position, sway, look, night);
+    if (backdrop) front?.clearRect(0, 0, width, height);
+    backdrop = visit && front ? { position, sway, look, night, guide: home } : null;
+    const approach = visit?.approach ?? 0;
+    const x = home.x + (width * .5 - home.x) * approach;
+    const feet = home.feet + (height * .91 - home.feet) * approach;
+    const scale = home.scale + (Math.min(height * .63, width * .80) - home.scale) * approach;
+    // Finish the last step with both feet on the ground before raising a hand.
+    const homeStep = home.phase % (Math.PI * 2);
+    const phase = homeStep * (1 - approach) + Math.PI * 8 * approach;
     const eyeLine = feet - scale * (.67 + Math.abs(Math.sin(phase)) * .04);
     const dx = pointer ? pointer.x - x : 0;
     const dy = pointer ? pointer.y - eyeLine : 0;
@@ -284,12 +359,13 @@ export function createTunnelLights(canvas: HTMLCanvasElement) {
     function ease(value: number, target: number) {
       return Math.abs(target - value) < .003 ? target : value + (target - value) * blend;
     }
-    const gazeX = dx / distance, gazeY = dy / distance;
+    const gazeX = dx / distance * (1 - approach), gazeY = dy / distance * (1 - approach);
     pose.gazeX = ease(pose.gazeX, gazeX);
     pose.gazeY = ease(pose.gazeY, gazeY);
-    pose.reach = ease(pose.reach, reach);
-    guide(p, x, feet, scale, phase, pose);
-    return pose.gazeX !== gazeX || pose.gazeY !== gazeY || pose.reach !== reach;
+    const targetReach = reach * (1 - approach);
+    pose.reach = ease(pose.reach, targetReach);
+    guide(visit && front ? front : p, x, feet, scale, phase, pose, blink, materialization, visit);
+    return pose.gazeX !== gazeX || pose.gazeY !== gazeY || pose.reach !== targetReach;
   }
   return { resize, draw };
 }

@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { Icon } from "./ui-icon";
 import GalleryDetails, { type PortfolioItem } from "./gallery-details";
 import { createTunnelLights } from "./tunnel-lights";
+import { createIdleVisit } from "./guide-idle-visit";
 import styles from "./portfolio-scene.module.css";
 
 const titles = {
@@ -150,7 +151,9 @@ export default function PortfolioScene({ networks }: { networks: Collections }) 
   const route = useMemo(() => itinerary(networks), [networks]);
   const track = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
+  const topBar = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const foreground = useRef<HTMLCanvasElement>(null);
   const meter = useRef<HTMLSpanElement>(null);
   const cursor = useRef<HTMLSpanElement>(null);
   const [active, setActive] = useState(0);
@@ -164,28 +167,68 @@ export default function PortfolioScene({ networks }: { networks: Collections }) 
 
   useEffect(() => {
     const root = track.current!, view = stage.current!, surface = canvas.current!;
-    const corridor = createTunnelLights(surface);
+    const corridor = createTunnelLights(surface, foreground.current!);
     const reduce = matchMedia("(prefers-reduced-motion: reduce)");
     let frame = 0, previous = -1, time = 0;
     let current = 0, aim = 0, look = 0, distance = 1, origin = 0;
     let pointer: { x: number; y: number } | null = null;
     let hovered: Element | null = null;
     let gestureStart = 0;
+    let blinkTimer = 0;
+    let blinkStart: number | null = null;
+    let blinkDuration = 0;
+    let teleport: { station: number; started: number } | null = null;
+    let materialization = 1;
     let pending: { station: number; item: PortfolioItem } | undefined;
     let disposed = false;
     const projects = route.findIndex(point => point.section === "projetos");
     const training = route.findIndex(point => point.section === "formacao");
+    const idleVisit = corridor && createIdleVisit(schedule, reduce);
+
+    function queueBlink() {
+      if (!corridor || document.hidden || reduce.matches) return;
+      // Most pauses cluster near four seconds, with occasional shorter or longer ones.
+      const pause = 2000 + (Math.random() + Math.random()) * 2100;
+      blinkTimer = window.setTimeout(() => {
+        blinkStart = performance.now();
+        blinkDuration = 190 + Math.random() * 70;
+        schedule();
+      }, pause);
+    }
+
+    function resetBlink() {
+      window.clearTimeout(blinkTimer);
+      blinkStart = null;
+      queueBlink();
+      schedule();
+    }
 
     function update(now: number) {
       frame = 0;
       const target = Math.max(0, Math.min(last, (window.scrollY - origin) / distance * last));
-      const blend = reduce.matches || previous < 0 ? 1 : 1 - Math.exp(-Math.min(64, now - time) / 55);
+      const elapsed = Math.max(0, Math.min(64, now - time));
+      const blend = reduce.matches || previous < 0 ? 1 : 1 - Math.exp(-elapsed / 55);
       time = now;
-      current += (target - current) * blend;
+      if (reduce.matches) {
+        teleport = null;
+        materialization = 1;
+      }
+      // Hold the departure scene until the scan has removed the guide.
+      if (!teleport || materialization === 0) current += (target - current) * blend;
       look += (aim - look) * blend;
       if (Math.abs(current - target) < .001) current = target;
       if (Math.abs(aim - look) < .002) look = aim;
       const station = Math.round(current);
+      if (teleport) {
+        materialization = Math.max(0, materialization - elapsed / 240);
+        const settled = Math.abs(current - target) < .04;
+        // Native scrolling may end early, for example after a keyboard interruption.
+        if (materialization === 0 && settled && (station === teleport.station || now - teleport.started > 1800)) {
+          teleport = null;
+        }
+      } else {
+        materialization = Math.min(1, materialization + elapsed / 310);
+      }
       const point = route[station];
       if (station !== previous) {
         previous = station;
@@ -211,8 +254,14 @@ export default function PortfolioScene({ networks }: { networks: Collections }) 
       const inviting = hovered !== null && !reduce.matches;
       const beat = Math.min(1, Math.max(0, (now - gestureStart) / 900));
       const reach = inviting ? .85 + .28 * Math.sin(beat * Math.PI * 2) ** 2 : 0;
+      const blink = blinkStart === null ? 1 : Math.min(1, Math.max(0, (now - blinkStart) / blinkDuration));
+      if (blinkStart !== null && blink === 1) {
+        blinkStart = null;
+        queueBlink();
+      }
+      const visit = idleVisit?.sample(now) ?? null;
       const posing = corridor?.draw(position, sway, reduce.matches ? 0 : look, night,
-        reduce.matches ? null : pointer, reach, blend);
+        reduce.matches ? null : pointer, reach, blend, blink, materialization, visit);
       // Let the exhibits settle even if the wheel stops between markers.
       const motion = Math.min(1, Math.abs(target - current) * 14);
       view.style.setProperty("--delta", String(station === 0 ? delta : delta * motion));
@@ -223,7 +272,7 @@ export default function PortfolioScene({ networks }: { networks: Collections }) 
         setSelected(pending.item);
         pending = undefined;
       }
-      if (current !== target || look !== aim || posing || (inviting && beat < 1)) schedule();
+      if (visit || teleport || materialization < 1 || current !== target || look !== aim || posing || blink < 1 || (inviting && beat < 1)) schedule();
     }
     function schedule() {
       if (!frame && !disposed) frame = requestAnimationFrame(update);
@@ -239,6 +288,7 @@ export default function PortfolioScene({ networks }: { networks: Collections }) 
       setMenu(false);
       pending = undefined;
       const raw = location.hash.slice(1);
+      if (teleport && route[teleport.station].id !== raw) teleport = null;
       const hash = aliases[raw] || raw;
       const id = cases[hash] || (hash.startsWith("skill-") ? hash.slice(6) : null);
       const station = route.findIndex(point => id ?
@@ -254,10 +304,21 @@ export default function PortfolioScene({ networks }: { networks: Collections }) 
       schedule();
     }
     function interrupt() {
+      teleport = null;
       if (!pending) return;
       pending = undefined;
       window.scrollTo({ top: window.scrollY, behavior: "instant" });
       history.replaceState(history.state, "", "#" + route[Math.max(previous, 0)].id);
+    }
+    function onChapterClick(event: MouseEvent) {
+      if (!corridor || reduce.matches || event.defaultPrevented || event.button !== 0 ||
+        event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || !(event.target instanceof Element)) return;
+      const href = event.target.closest("a")?.getAttribute("href");
+      if (!href?.startsWith("#")) return;
+      const station = route.findIndex(point => point.id === href.slice(1));
+      if (station < 0 || (!teleport && route[Math.round(current)].section === route[station].section)) return;
+      teleport = { station, started: performance.now() };
+      schedule();
     }
     function clearPointer() {
       pointer = null;
@@ -295,6 +356,8 @@ export default function PortfolioScene({ networks }: { networks: Collections }) 
     observer.observe(view);
     measure();
     followHash();
+    const bar = topBar.current!;
+    bar.addEventListener("click", onChapterClick);
     view.addEventListener("pointermove", point);
     view.addEventListener("pointerover", point);
     view.addEventListener("pointerleave", clearPointer);
@@ -304,11 +367,16 @@ export default function PortfolioScene({ networks }: { networks: Collections }) 
     window.addEventListener("wheel", interrupt, { passive: true });
     window.addEventListener("touchstart", interrupt, { passive: true });
     window.addEventListener("hashchange", followHash);
-    reduce.addEventListener("change", schedule);
+    queueBlink();
+    reduce.addEventListener("change", resetBlink);
+    document.addEventListener("visibilitychange", resetBlink);
     return () => {
       disposed = true;
+      idleVisit?.dispose();
       observer.disconnect();
       cancelAnimationFrame(frame);
+      window.clearTimeout(blinkTimer);
+      bar.removeEventListener("click", onChapterClick);
       view.removeEventListener("pointermove", point);
       view.removeEventListener("pointerover", point);
       view.removeEventListener("pointerleave", clearPointer);
@@ -318,7 +386,8 @@ export default function PortfolioScene({ networks }: { networks: Collections }) 
       window.removeEventListener("wheel", interrupt);
       window.removeEventListener("touchstart", interrupt);
       window.removeEventListener("hashchange", followHash);
-      reduce.removeEventListener("change", schedule);
+      reduce.removeEventListener("change", resetBlink);
+      document.removeEventListener("visibilitychange", resetBlink);
     };
   }, [last, route]);
 
@@ -327,7 +396,8 @@ export default function PortfolioScene({ networks }: { networks: Collections }) 
     <div ref={stage} className={styles.stage} data-dark={dark} data-section={stop.section} data-right={right}
       onKeyDown={e => { if (e.key === "Escape") setMenu(false); }}>
       <canvas ref={canvas} className={styles.corridor} aria-hidden="true" />
-      <div className={styles.top}>
+      <canvas ref={foreground} className={styles.guideForeground} aria-hidden="true" />
+      <div ref={topBar} className={styles.top}>
         <a className={styles.brand} href="#apresentacao" onClick={() => setMenu(false)}><b>sa.</b> Samuel Alencar</a>
         <button className={styles.toggle} type="button" aria-expanded={menu} aria-controls="chapters" onClick={() => setMenu(!menu)}>
           {menu ? "Fechar" : "Menu"} <Icon name={menu ? "close" : "menu"} size={17} />

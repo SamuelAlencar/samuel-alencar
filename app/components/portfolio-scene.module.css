@@ -29,6 +29,7 @@
 .stage[data-right="true"] { --side: -1; }
 .corridor, .exhibition, .plaza { position: absolute; inset: 0; width: 100%; height: 100%; }
 .corridor { z-index: -1; }
+.guideForeground { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 7; pointer-events: none; }
 .floorTitle {
   position: absolute;
   left: 50%;
