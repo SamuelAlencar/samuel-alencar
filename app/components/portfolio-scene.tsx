@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { Icon } from "./ui-icon";
 import GalleryDetails, { type PortfolioItem } from "./gallery-details";
 import { createTunnelLights } from "./tunnel-lights";
+import { AssistantWidget } from "./assistant-widget";
 import { createIdleVisit } from "./guide-idle-visit";
 import styles from "./portfolio-scene.module.css";
 
@@ -154,6 +155,7 @@ export default function PortfolioScene({ networks }: { networks: Collections }) 
   const topBar = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const foreground = useRef<HTMLCanvasElement>(null);
+  const robotAnchor = useRef<HTMLDivElement>(null);
   const meter = useRef<HTMLSpanElement>(null);
   const cursor = useRef<HTMLSpanElement>(null);
   const [active, setActive] = useState(0);
@@ -167,7 +169,7 @@ export default function PortfolioScene({ networks }: { networks: Collections }) 
 
   useEffect(() => {
     const root = track.current!, view = stage.current!, surface = canvas.current!;
-    const corridor = createTunnelLights(surface, foreground.current!);
+    const corridor = createTunnelLights(surface, foreground.current!,robotAnchor.current);
     const reduce = matchMedia("(prefers-reduced-motion: reduce)");
     let frame = 0, previous = -1, time = 0;
     let current = 0, aim = 0, look = 0, distance = 1, origin = 0;
@@ -367,6 +369,7 @@ export default function PortfolioScene({ networks }: { networks: Collections }) 
     window.addEventListener("wheel", interrupt, { passive: true });
     window.addEventListener("touchstart", interrupt, { passive: true });
     window.addEventListener("hashchange", followHash);
+    window.addEventListener("assistant-mood", schedule);
     queueBlink();
     reduce.addEventListener("change", resetBlink);
     document.addEventListener("visibilitychange", resetBlink);
@@ -386,6 +389,7 @@ export default function PortfolioScene({ networks }: { networks: Collections }) 
       window.removeEventListener("wheel", interrupt);
       window.removeEventListener("touchstart", interrupt);
       window.removeEventListener("hashchange", followHash);
+      window.removeEventListener("assistant-mood", schedule);
       reduce.removeEventListener("change", resetBlink);
       document.removeEventListener("visibilitychange", resetBlink);
     };
@@ -397,6 +401,7 @@ export default function PortfolioScene({ networks }: { networks: Collections }) 
       onKeyDown={e => { if (e.key === "Escape") setMenu(false); }}>
       <canvas ref={canvas} className={styles.corridor} aria-hidden="true" />
       <canvas ref={foreground} className={styles.guideForeground} aria-hidden="true" />
+      {process.env.NEXT_PUBLIC_CHAT_ENABLED==="true" && <AssistantWidget anchor={robotAnchor}/>}
       <div ref={topBar} className={styles.top}>
         <a className={styles.brand} href="#apresentacao" onClick={() => setMenu(false)}><b>sa.</b> Samuel Alencar</a>
         <button className={styles.toggle} type="button" aria-expanded={menu} aria-controls="chapters" onClick={() => setMenu(!menu)}>

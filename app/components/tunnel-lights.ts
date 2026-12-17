@@ -84,7 +84,7 @@ function arch(night: boolean) {
 
 type GuidePose = { gazeX: number; gazeY: number; reach: number };
 
-function guide(p: Pen, x: number, y: number, size: number, phase: number, pose: GuidePose, blink: number, materialization: number, visit: VisitPose | null) {
+function guide(p: Pen, x: number, y: number, size: number, phase: number, pose: GuidePose, blink: number, materialization: number, visit: VisitPose | null, mood="idle") {
   if (materialization === 0) return;
   const { gazeX, gazeY, reach } = pose;
   p.save();
@@ -148,8 +148,12 @@ function guide(p: Pen, x: number, y: number, size: number, phase: number, pose: 
   p.translate(gazeX * 6, gazeY * 4);
   // Close quickly, hold a thin line, then ease back to the full eye height.
   const openness = blink < .32 ? 1 - smooth(blink / .32) : smooth((blink - .43) / .57);
-  const eyeHeight = 1.5 + 14.5 * openness;
-  for (const side of [-1, 1]) capsule(side * 13 - 4, -75 + (16 - eyeHeight) * .65, 8, eyeHeight, "#a4ffff");
+  const eyeColor = mood==="error" || mood==="confused" ? "#ffd09c" : mood==="thinking" ? "#b6b9ff" : "#a4ffff";
+  for (const side of [-1, 1]) {
+    const height = mood==="happy" ? 8 : mood==="thinking" ? 10 : mood==="confused" && side===1 ? 7 : mood==="hover" || mood==="listening" ? 18 : 16;
+    const eyeHeight = 1.5 + (height-1.5)*openness;
+    capsule(side * 13 - 4, -75 + (16 - eyeHeight) * .65, 8, eyeHeight, eyeColor);
+  }
   p.restore();
   if (visit && (visit.knock > 0 || visit.ripple !== null)) {
     // Foreshorten the arm and bring the knuckles in front of the body at contact.
@@ -172,7 +176,7 @@ function guide(p: Pen, x: number, y: number, size: number, phase: number, pose: 
   p.restore();
 }
 
-export function createTunnelLights(canvas: HTMLCanvasElement, foreground: HTMLCanvasElement) {
+export function createTunnelLights(canvas: HTMLCanvasElement, foreground: HTMLCanvasElement, anchor?: HTMLDivElement | null) {
   const context = canvas.getContext("2d");
   if (!context) return;
   const p = context;
@@ -349,6 +353,12 @@ export function createTunnelLights(canvas: HTMLCanvasElement, foreground: HTMLCa
     const x = home.x + (width * .5 - home.x) * approach;
     const feet = home.feet + (height * .91 - home.feet) * approach;
     const scale = home.scale + (Math.min(height * .63, width * .80) - home.scale) * approach;
+    if(anchor){
+      anchor.style.setProperty("--robot-x",x+"px");
+      anchor.style.setProperty("--robot-y",(feet-scale*.5)+"px");
+      anchor.style.setProperty("--robot-height",scale+"px");
+      anchor.dataset.visible=String(materialization>.8);
+    }
     // Finish the last step with both feet on the ground before raising a hand.
     const homeStep = home.phase % (Math.PI * 2);
     const phase = homeStep * (1 - approach) + Math.PI * 8 * approach;
@@ -364,7 +374,7 @@ export function createTunnelLights(canvas: HTMLCanvasElement, foreground: HTMLCa
     pose.gazeY = ease(pose.gazeY, gazeY);
     const targetReach = reach * (1 - approach);
     pose.reach = ease(pose.reach, targetReach);
-    guide(visit && front ? front : p, x, feet, scale, phase, pose, blink, materialization, visit);
+    guide(visit && front ? front : p, x, feet, scale, phase, pose, blink, materialization, visit,anchor?.dataset.mood);
     return pose.gazeX !== gazeX || pose.gazeY !== gazeY || pose.reach !== targetReach;
   }
   return { resize, draw };

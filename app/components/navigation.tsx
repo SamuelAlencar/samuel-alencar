@@ -12,7 +12,7 @@ export default function Navigation({ defaultDark = false }: { defaultDark?: bool
   const [dark, setDark] = useState(defaultDark);
   const [active, setActive] = useState("");
   const pathname = usePathname();
-  const isStudies = pathname.startsWith("/estudos");
+  const isStudies = pathname?.startsWith("/estudos");
 
   useEffect(() => {
     if (open) document.querySelector<HTMLAnchorElement>("#main-navigation a")?.focus({ preventScroll: true });
