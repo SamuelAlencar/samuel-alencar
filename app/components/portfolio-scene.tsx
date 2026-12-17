@@ -1,5 +1,6 @@
 "use client";
 
+import { sitePath } from "../lib/site-path";
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Icon } from "./ui-icon";
@@ -80,7 +81,7 @@ function Exhibition({ stop, route, open }: {
     <p>Comecei no marketing da Tok&Stok. Criar páginas para a intranet me levou à equipe web. Desde 2012, desenvolvo software para o varejo, o setor automotivo e empresas de serviços.</p>
     <p>Trabalho desde a primeira conversa com quem vai usar o sistema até a entrada em produção. No Sesc, ajudei a equipe a assumir sistemas que dependiam de fornecedores. Na CAOA, criei a plataforma comercial Venda Cantada.</p>
     <div className={styles.numbers}><span>14+<small>Anos de desenvolvimento</small></span><span>6<small>Empresas</small></span><span>{route.filter(point => point.section === "projetos").length}<small>Projetos selecionados</small></span></div>
-    <a className={styles.action} href="/curriculo-samuel-alencar.pdf" download>Baixar currículo ↓</a>
+    <a className={styles.action} href={sitePath("/curriculo-samuel-alencar.pdf")} download>Baixar currículo ↓</a>
   </div>;
   if (section === "habilidades") return <>
     <div className={styles.disciplines}>
@@ -106,7 +107,7 @@ function Exhibition({ stop, route, open }: {
   if (section === "projetos") return <>
     <button className={styles.screen} type="button" onClick={() => open(item)}
       aria-label={"Abrir projeto " + item.title} data-action="Abrir">
-      {item.image ? <Image src={item.image} alt="" fill sizes="(max-width: 760px) 82vw, 39vw" /> :
+      {item.image ? <Image src={sitePath(item.image)} alt="" fill sizes="(max-width: 760px) 82vw, 39vw" /> :
         <span><Icon name="mobile" size={48} />{item.title}</span>}
     </button>
     <div className={styles.copy}>
@@ -140,7 +141,7 @@ function Exhibition({ stop, route, open }: {
         {entry.subtitle && <strong>{entry.subtitle}</strong>}
         <p>{entry.summary}</p>
       </article>)}
-      {section === "formacao" && <a href="/estudos" className={styles.action}>Área de estudos ↗</a>}
+      {section === "formacao" && <a href={sitePath("/estudos")} className={styles.action}>Área de estudos ↗</a>}
     </div>
   </>;
 }
@@ -335,7 +336,7 @@ export default function PortfolioScene({ networks }: { networks: Collections }) 
           {chapters.map((section, i) => <a key={section} href={"#" + section} onClick={() => setMenu(false)}
             aria-current={stop.section === section ? "step" : undefined}><span>{pad(i + 1)}</span>{titles[section]}</a>)}
         </nav>
-        <a className={styles.cv} href="/curriculo-samuel-alencar.pdf" download aria-label="Baixar currículo"><Icon name="download" size={17} /></a>
+        <a className={styles.cv} href={sitePath("/curriculo-samuel-alencar.pdf")} download aria-label="Baixar currículo"><Icon name="download" size={17} /></a>
         <a className={styles.contact} href="#contato" onClick={() => setMenu(false)}>Fale comigo</a>
       </div>
       {active > 0 && <span className={styles.floorTitle} aria-hidden="true">{titles[stop.section]}</span>}

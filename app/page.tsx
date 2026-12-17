@@ -1,3 +1,4 @@
+import { sitePath } from "./lib/site-path";
 import PortfolioScene from "./components/portfolio-scene";
 import { ProjectDetails, ProjectPreview } from "./components/project-gallery";
 import Skills from "./components/skills";
@@ -24,12 +25,12 @@ function Experience({ job }: { job: (typeof experiences)[number] }) {
     <div className="dialog-tags">
       {job.technologies.map(tech => <span key={tech}>{tech}</span>)}
     </div>
-    <a href="/curriculo-samuel-alencar.pdf" download>Baixar currículo ↓</a>
+    <a href={sitePath("/curriculo-samuel-alencar.pdf")} download>Baixar currículo ↓</a>
   </>;
 }
 
 const schools = [...new Set(courses.map(course => course.school))];
-const studies = <a href="/estudos">Área de estudos →</a>;
+const studies = <a href={sitePath("/estudos")}>Área de estudos →</a>;
 const english = "Tenho leitura técnica intermediária e escrita básica em inglês. Ainda não uso o idioma em conversas profissionais.";
 const channels = [
   { title: "LinkedIn", href: profile.linkedin, text: "Acompanhe minha trajetória profissional e entre em contato pelo LinkedIn." },
@@ -97,7 +98,7 @@ export default function Home() {
           {
             id: "cv", title: "Currículo", meta: "PDF",
             detail: <><p>Samuel do Nascimento de Alencar · Desenvolvedor Full Stack Sênior | Software Engineer</p>
-              <a href="/curriculo-samuel-alencar.pdf" download>Baixar currículo ↓</a></>,
+              <a href={sitePath("/curriculo-samuel-alencar.pdf")} download>Baixar currículo ↓</a></>,
           },
         ],
       }} />

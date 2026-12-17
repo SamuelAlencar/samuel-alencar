@@ -1,3 +1,4 @@
+import { sitePath } from "../lib/site-path";
 import Image from "next/image";
 import type { Project } from "../data/projects";
 
@@ -6,7 +7,7 @@ export function ProjectPreview({ project }: { project: Project }) {
     <div className={`project-preview tone-${project.tone}`}>
       {project.image ? (
         <Image
-          src={project.image}
+          src={sitePath(project.image)}
           alt={project.imageAlt ?? `Imagem ilustrativa da interface do projeto ${project.title}`}
           fill
           sizes="(max-width: 720px) 92vw, 660px"

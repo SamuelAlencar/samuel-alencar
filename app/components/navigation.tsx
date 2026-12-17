@@ -1,5 +1,6 @@
 "use client";
 
+import { sitePath } from "../lib/site-path";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Icon } from "./ui-icon";
@@ -50,18 +51,18 @@ export default function Navigation({ defaultDark = false }: { defaultDark?: bool
       }
     }}>
       <div className="header-inner container">
-        <a className="brand" href="/" aria-label="Samuel Alencar — início" onClick={() => setOpen(false)}>
+        <a className="brand" href={sitePath("/")} aria-label="Samuel Alencar — início" onClick={() => setOpen(false)}>
           <span className="brand-monogram">sa<span>.</span></span>
           <span className="brand-name">Samuel Alencar<span>DESENVOLVEDOR DE SOFTWARE</span></span>
         </a>
         <nav id="main-navigation" className={`navigation ${open ? "is-open" : ""}`} aria-label="Navegação principal">
-          <a href="/estudos" className={isStudies ? "active" : ""} aria-current={isStudies ? "page" : undefined} onClick={() => setOpen(false)}>Estudos</a>
-          {links.map(([id, label]) => <a key={id} href={isStudies ? `/#${id}` : `#${id}`} className={!isStudies && active === id ? "active" : ""} aria-current={!isStudies && active === id ? "location" : undefined} onClick={() => setOpen(false)}>{label}</a>)}
-          <a className="mobile-contact" href={isStudies ? "/#contato" : "#contato"} onClick={() => setOpen(false)}>Vamos conversar <Icon name="arrow" size={16} /></a>
+          <a href={sitePath("/estudos")} className={isStudies ? "active" : ""} aria-current={isStudies ? "page" : undefined} onClick={() => setOpen(false)}>Estudos</a>
+          {links.map(([id, label]) => <a key={id} href={isStudies ? sitePath(`/#${id}`) : `#${id}`} className={!isStudies && active === id ? "active" : ""} aria-current={!isStudies && active === id ? "location" : undefined} onClick={() => setOpen(false)}>{label}</a>)}
+          <a className="mobile-contact" href={isStudies ? sitePath("/#contato") : "#contato"} onClick={() => setOpen(false)}>Vamos conversar <Icon name="arrow" size={16} /></a>
         </nav>
         <div className="header-actions">
           <button className="icon-button theme-toggle" aria-label={dark ? "Ativar tema claro" : "Ativar tema escuro"} onClick={toggleTheme}><Icon name={dark ? "sun" : "moon"} size={18} /></button>
-          <a className="header-contact" href={isStudies ? "/#contato" : "#contato"}>Vamos conversar <Icon name="arrow" size={16} /></a>
+          <a className="header-contact" href={isStudies ? sitePath("/#contato") : "#contato"}>Vamos conversar <Icon name="arrow" size={16} /></a>
           <button id="menu-toggle" className="icon-button menu-toggle" aria-expanded={open} aria-controls="main-navigation" aria-label={open ? "Fechar menu" : "Abrir menu"} onClick={() => setOpen(!open)}><Icon name={open ? "close" : "menu"} /></button>
         </div>
       </div>

@@ -3,7 +3,17 @@ import { notFound } from "next/navigation";
 import LessonSidebar from "../../../../components/lesson-sidebar";
 import LessonSlides from "../../../../components/lesson-slides";
 import Navigation from "../../../../components/navigation";
-import { getAllLessons, getCourse, getLesson, getLessonContent, lessonHref, quizAnswerKeys } from "../../../../data/studies";
+import { getAllLessons, getCourse, getLesson, getLessonContent, lessonHref, quizAnswerKeys, studyCourses } from "../../../../data/studies";
+
+export function generateStaticParams() {
+  return studyCourses.flatMap(course =>
+    getAllLessons(course).map(({ module, lesson }) => ({
+      curso: course.slug,
+      modulo: module.slug,
+      aula: lesson.slug,
+    }))
+  );
+}
 
 export default async function LessonPage({ params }: { params: Promise<{ curso: string; modulo: string; aula: string }> }) {
   const { curso, modulo, aula } = await params; const course = getCourse(curso); const found = course && getLesson(course, modulo, aula); if (!course || !found) notFound();

@@ -1,7 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import Navigation from "../../components/navigation";
-import { getAllLessons, getCourse, lessonHref } from "../../data/studies";
+import { getAllLessons, getCourse, lessonHref, studyCourses } from "../../data/studies";
+
+export function generateStaticParams() {
+  return studyCourses.map(course => ({ curso: course.slug }));
+}
 
 export default async function CoursePage({ params }: { params: Promise<{ curso: string }> }) {
   const { curso } = await params; const course = getCourse(curso); if (!course) notFound(); const first = getAllLessons(course)[0];
