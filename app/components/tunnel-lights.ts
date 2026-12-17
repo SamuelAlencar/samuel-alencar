@@ -80,28 +80,42 @@ function arch(night: boolean) {
   });
 }
 
-function guide(p: Pen, x: number, y: number, size: number, phase: number) {
+type GuidePose = { gazeX: number; gazeY: number; reach: number };
+
+function guide(p: Pen, x: number, y: number, size: number, phase: number, pose: GuidePose) {
+  const { gazeX, gazeY, reach } = pose;
   p.save();
   p.translate(x, y);
   p.scale(size / 100, size / 100);
   p.fillStyle = "#10184049";
   p.beginPath(); p.ellipse(0, 0, 40, 7, 0, 0, 7); p.fill();
-  const shell = p.createRadialGradient(-16, -82, 2, 0, -66, 48);
-  shell.addColorStop(0, "#9de4ff");
-  shell.addColorStop(.5, "#4668ff");
-  shell.addColorStop(1, "#132681");
   function capsule(left: number, top: number, w: number, h: number, fill: string | CanvasGradient) {
     p.fillStyle = fill;
     p.beginPath(); p.roundRect(left, top, w, h, h / 2); p.fill();
   }
   for (const side of [-1, 1]) {
     capsule(side * 17 - 11, -17 - Math.max(0, side * Math.sin(phase)) * 10, 22, 16, "#243db8");
-    capsule(side * 27 - 8, -47 + side * Math.sin(phase) * 7, 16, 28, "#4266fd");
+    p.save();
+    p.translate(side * 27, -41 + side * Math.sin(phase) * 7);
+    // Open both arms, lifting the shoulder on the cursor's side farther.
+    p.rotate(-side * reach * (1.35 + side * gazeX * .65 - gazeY * .4));
+    capsule(-8, -6, 16, 28 + reach * 4, "#4266fd");
+    p.restore();
   }
   p.translate(0, -Math.abs(Math.sin(phase)) * 4);
   capsule(-22, -52, 44, 37, "#e5f2ff");
+  // Pivot at the neck, then shift the visor and eyes within the shell.
+  p.translate(0, -44);
+  p.rotate(gazeX * .13);
+  p.translate(0, 44 + gazeY * 3);
+  const shell = p.createRadialGradient(-16, -82, 2, 0, -66, 48);
+  shell.addColorStop(0, "#9de4ff");
+  shell.addColorStop(.5, "#4668ff");
+  shell.addColorStop(1, "#132681");
   capsule(-37, -95, 74, 54, shell);
+  p.translate(gazeX * 5, gazeY * 4);
   capsule(-30, -83, 60, 34, "#101939");
+  p.translate(gazeX * 6, gazeY * 4);
   for (const side of [-1, 1]) capsule(side * 13 - 4, -75, 8, 16, "#a4ffff");
   p.restore();
 }
@@ -112,6 +126,7 @@ export function createTunnelLights(canvas: HTMLCanvasElement) {
   const p = context;
   const clouds = texture(896, 320, sky);
   const gates = [arch(false), arch(true)];
+  const pose: GuidePose = { gazeX: 0, gazeY: 0, reach: 0 };
   let width = 0, height = 0;
   function resize(w: number, h: number) {
     width = w; height = h;
@@ -121,7 +136,8 @@ export function createTunnelLights(canvas: HTMLCanvasElement) {
     p.setTransform(ratio, 0, 0, ratio, 0, 0);
   }
 
-  function draw(position: number, sway: number, look: number, night: number) {
+  function draw(position: number, sway: number, look: number, night: number,
+    pointer: { x: number; y: number } | null, reach: number, blend: number) {
     if (!width || !height) return;
     const w = width, h = height;
     const unit = Math.min(h, w * .94);
@@ -259,7 +275,21 @@ export function createTunnelLights(canvas: HTMLCanvasElement) {
     const size = unit * (.16 + .16 * step);
     const feet = Math.min(h * .94, floor + .025 * h) * (1 - inside) + (axis + unit * (.17 + .33 * step)) * inside;
     const scale = Math.min(h * .15, unit / Math.max(1, z) * .145) * (1 - inside) + size * inside;
-    guide(p, vanishing + unit * (.04 + Math.sin(position * Math.PI) * .12), feet, scale, position * 57);
+    const x = vanishing + unit * (.04 + Math.sin(position * Math.PI) * .12);
+    const phase = position * 57;
+    const eyeLine = feet - scale * (.67 + Math.abs(Math.sin(phase)) * .04);
+    const dx = pointer ? pointer.x - x : 0;
+    const dy = pointer ? pointer.y - eyeLine : 0;
+    const distance = Math.hypot(dx, dy, scale);
+    function ease(value: number, target: number) {
+      return Math.abs(target - value) < .003 ? target : value + (target - value) * blend;
+    }
+    const gazeX = dx / distance, gazeY = dy / distance;
+    pose.gazeX = ease(pose.gazeX, gazeX);
+    pose.gazeY = ease(pose.gazeY, gazeY);
+    pose.reach = ease(pose.reach, reach);
+    guide(p, x, feet, scale, phase, pose);
+    return pose.gazeX !== gazeX || pose.gazeY !== gazeY || pose.reach !== reach;
   }
   return { resize, draw };
 }

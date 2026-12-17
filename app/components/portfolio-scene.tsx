@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Icon } from "./ui-icon";
 import GalleryDetails, { type PortfolioItem } from "./gallery-details";
 import { createTunnelLights } from "./tunnel-lights";
@@ -167,6 +167,9 @@ export default function PortfolioScene({ networks }: { networks: Collections }) 
     const reduce = matchMedia("(prefers-reduced-motion: reduce)");
     let frame = 0, previous = -1, time = 0;
     let current = 0, aim = 0, look = 0, distance = 1, origin = 0;
+    let pointer: { x: number; y: number } | null = null;
+    let hovered: Element | null = null;
+    let gestureStart = 0;
     let pending: { station: number; item: PortfolioItem } | undefined;
     let disposed = false;
     const projects = route.findIndex(point => point.section === "projetos");
@@ -203,7 +206,12 @@ export default function PortfolioScene({ networks }: { networks: Collections }) 
       const from = Math.floor(position);
       const mix = (1 - Math.cos((position - from) * Math.PI)) / 2;
       const sway = side(from) * (1 - mix) + side(Math.min(from + 1, last)) * mix;
-      corridor?.draw(position, sway, reduce.matches ? 0 : look, night);
+      // Two short taps on entry, then hold the invitation until the mouse leaves.
+      const inviting = hovered !== null && !reduce.matches;
+      const beat = Math.min(1, Math.max(0, (now - gestureStart) / 900));
+      const reach = inviting ? .85 + .28 * Math.sin(beat * Math.PI * 2) ** 2 : 0;
+      const posing = corridor?.draw(position, sway, reduce.matches ? 0 : look, night,
+        reduce.matches ? null : pointer, reach, blend);
       // Let the exhibits settle even if the wheel stops between markers.
       const motion = Math.min(1, Math.abs(target - current) * 14);
       view.style.setProperty("--delta", String(station === 0 ? delta : delta * motion));
@@ -214,7 +222,7 @@ export default function PortfolioScene({ networks }: { networks: Collections }) 
         setSelected(pending.item);
         pending = undefined;
       }
-      if (current !== target || look !== aim) schedule();
+      if (current !== target || look !== aim || posing || (inviting && beat < 1)) schedule();
     }
     function schedule() {
       if (!frame && !disposed) frame = requestAnimationFrame(update);
@@ -250,17 +258,47 @@ export default function PortfolioScene({ networks }: { networks: Collections }) 
       window.scrollTo({ top: window.scrollY, behavior: "instant" });
       history.replaceState(history.state, "", "#" + route[Math.max(previous, 0)].id);
     }
-    const point = (e: globalThis.PointerEvent) => {
-      if (reduce.matches || e.pointerType !== "mouse" || (e.target as Element).closest("dialog")) return;
-      aim = e.clientX / window.innerWidth * 2 - 1;
+    function clearPointer() {
+      pointer = null;
+      hovered = null;
+      aim = 0;
+      delete view.dataset.pointer;
       schedule();
-    };
+    }
+    function point(e: PointerEvent) {
+      if (e.pointerType !== "mouse" || !(e.target instanceof Element)) {
+        clearPointer();
+        return;
+      }
+      const bounds = view.getBoundingClientRect();
+      pointer = { x: e.clientX - bounds.left, y: e.clientY - bounds.top };
+      aim = reduce.matches ? 0 : pointer.x / bounds.width * 2 - 1;
+      const link = e.target.closest("a[href], button, summary, [role='button'], [role='link']");
+      const control = link?.closest(":disabled, [aria-disabled='true'], [inert]") ? null : link;
+      if (control !== hovered) {
+        hovered = control;
+        gestureStart = performance.now();
+      }
+      const marker = cursor.current;
+      if (marker) {
+        const action = control?.getAttribute("data-action") ?? "";
+        marker.style.transform = `translate3d(${pointer.x}px,${pointer.y}px,0)`;
+        if (marker.textContent !== action) marker.textContent = action;
+        marker.dataset.kind = action ? "open" : control ? "link" : "dot";
+        view.dataset.pointer = "true";
+      }
+      if (!reduce.matches) schedule();
+    }
     root.dataset.ready = "true";
     const observer = new ResizeObserver(measure);
     observer.observe(view);
     measure();
     followHash();
     view.addEventListener("pointermove", point);
+    view.addEventListener("pointerover", point);
+    view.addEventListener("pointerleave", clearPointer);
+    view.addEventListener("pointercancel", clearPointer);
+    window.addEventListener("blur", clearPointer);
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("wheel", interrupt, { passive: true });
     window.addEventListener("touchstart", interrupt, { passive: true });
@@ -271,6 +309,10 @@ export default function PortfolioScene({ networks }: { networks: Collections }) 
       observer.disconnect();
       cancelAnimationFrame(frame);
       view.removeEventListener("pointermove", point);
+      view.removeEventListener("pointerover", point);
+      view.removeEventListener("pointerleave", clearPointer);
+      view.removeEventListener("pointercancel", clearPointer);
+      window.removeEventListener("blur", clearPointer);
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("wheel", interrupt);
       window.removeEventListener("touchstart", interrupt);
@@ -279,22 +321,9 @@ export default function PortfolioScene({ networks }: { networks: Collections }) 
     };
   }, [last, route]);
 
-  function move(event: PointerEvent<HTMLDivElement>) {
-    const marker = cursor.current;
-    const target = event.target as Element;
-    if (!marker || event.pointerType !== "mouse" || target.closest("dialog")) return;
-    marker.style.transform = `translate3d(${event.clientX}px,${event.clientY}px,0)`;
-    const link = target.closest("a,button");
-    const action = link?.getAttribute("data-action") ?? "";
-    if (marker.textContent !== action) marker.textContent = action;
-    marker.dataset.kind = action ? "open" : link ? "link" : "dot";
-    event.currentTarget.dataset.pointer = "true";
-  }
-
   return <section ref={track} className={styles.track} style={{ "--last": last } as CSSProperties} aria-label="Portfólio de Samuel Alencar">
     {route.map((point, i) => <span key={point.id} id={point.id} className={styles.anchor} style={{ "--index": i } as CSSProperties} />)}
     <div ref={stage} className={styles.stage} data-dark={dark} data-section={stop.section} data-right={right}
-      onPointerMove={move} onPointerLeave={e => { delete e.currentTarget.dataset.pointer; }}
       onKeyDown={e => { if (e.key === "Escape") setMenu(false); }}>
       <canvas ref={canvas} className={styles.corridor} aria-hidden="true" />
       <div className={styles.top}>
