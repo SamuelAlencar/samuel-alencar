@@ -32,7 +32,7 @@ export function ProjectDetails({ project }: { project: Project }) {
     {project.imageNote && <small>{project.imageNote}</small>}
     <p>{project.summary}</p>
     <p>{project.description}</p>
-    <h3>Tecnologias e ferramentas</h3>
+    {project.technologies.length > 0 && <h3>Tecnologias e ferramentas</h3>}
     <div className="dialog-tags">
       {project.technologies.map(tech => <span key={tech}>{tech}</span>)}
     </div>

@@ -12,6 +12,11 @@ jest.config.js
 
 # next.js
 /.next/
+/.assistant/
+/.assistant-approvals.json
+/docs/
+/Docs/
+/test-results/
 /out/
 
 # production
@@ -35,3 +40,5 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+/.next-e2e/

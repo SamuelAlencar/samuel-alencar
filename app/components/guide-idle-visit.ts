@@ -45,7 +45,7 @@ export function createIdleVisit(schedule: () => void, reduce: MediaQueryList) {
     const remaining = deadline - performance.now();
     if (remaining > 0) {
       timer = window.setTimeout(check, remaining);
-    } else if (document.querySelector("dialog[open]")) {
+    } else if (document.querySelector("dialog[open], [role='dialog']:not([hidden])")) {
       waitForInactivity();
     } else {
       started = performance.now();

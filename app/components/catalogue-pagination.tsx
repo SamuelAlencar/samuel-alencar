@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 export default function CataloguePagination({ cards, pageSize }: { cards: ReactNode[]; pageSize: number }) {
   const query = useSearchParams();
   const pageCount = Math.ceil(cards.length / pageSize);
-  const requested = Math.trunc(Number(query.get("page"))) || 1;
+  const requested = Math.trunc(Number(query?.get("page"))) || 1;
   const page = Math.min(pageCount, Math.max(1, requested));
 
   return <>

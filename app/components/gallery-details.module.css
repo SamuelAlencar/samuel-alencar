@@ -60,3 +60,11 @@
   .content { animation: rise .35s ease-out; }
   @keyframes rise { from { opacity: 0; transform: translateY(20px); } }
 }
+
+.dialog {
+  inset: 5dvh 3vw; margin:auto; width:94vw; height:90dvh; max-height:90dvh;
+  box-sizing:border-box; border:5px solid #596973; border-radius:8px;
+  background:#13232d; box-shadow:0 22px 65px #09101788;
+}
+.dialog::backdrop {background:#0f1c287a;}
+.toolbar {background:linear-gradient(#13232d 76%,transparent);}
