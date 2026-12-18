@@ -70,3 +70,20 @@ As animações respeitam `prefers-reduced-motion`. O conteúdo permanece visíve
 O contato funciona por links de e-mail, LinkedIn e WhatsApp. Não há formulário ou serviço de envio de mensagens no servidor.
 
 Referência técnica: [documentação do Next.js](https://nextjs.org/docs/app/getting-started).
+
+## Conversa por voz da SAM.IA
+
+O microfone fica no formulário do chat. O visitante pode fazer uma pergunta por clique ou ligar a conversa contínua em **Opções de voz**. Nesse modo, uma nova captura começa depois do fim da leitura. Interromper, minimizar, fechar, ocultar a aba ou reiniciar a conversa encerra a sessão de voz. O texto e a voz usam o mesmo histórico, o mesmo contexto assinado e o endpoint existente.
+
+### Implementação e operação
+
+- O módulo browser-voice.ts adapta SpeechRecognition (incluindo o nome prefixado do WebKit) e SpeechSynthesis. Web Audio mede a intensidade local para o indicador do microfone e a detecção de pausas. Os limites em voiceTiming são 10 s para iniciar a fala, 2 s de silêncio após o início e 60 s por pergunta. O motor do navegador também pode sinalizar o fim antes desses limites.
+- O hook use-chat-voice.ts coordena captura, envio, leitura e cancelamento. Só a transcrição segue para a API do portfólio. O navegador pode usar seu próprio serviço remoto de voz. O site não cria arquivos de áudio. Velocidade e preferência de reprodução ficam no armazenamento local.
+- É necessário HTTPS ou localhost, permissão de microfone e suporte às interfaces de voz. A disponibilidade varia por navegador, sistema, política de permissão e vozes instaladas. O idioma solicitado é pt-BR. A seleção prefere nomes de vozes brasileiras femininas conhecidas e usa a voz disponível como alternativa.
+- A funcionalidade usa a configuração de chat existente (NEXT_PUBLIC_CHAT_ENABLED=true). Não há novas variáveis, chaves ou tarifas de STT/TTS para o projeto. Cada pergunta continua sujeita aos limites e ao eventual custo do provedor textual configurado.
+- MediaRecorder exigiria implementar transcrição separadamente e transportar áudio. OpenAI STT/TTS e Azure Speech são alternativas para padronizar vozes e reconhecimento entre clientes. OpenAI Realtime acrescentaria uma sessão de áudio com transporte próprio. Todos exigiriam nova integração de serviço. A implementação entregue usa as APIs do navegador.
+- Referências: [Web Speech API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Speech_API), [APIs de áudio da OpenAI](https://developers.openai.com/api/docs/guides/audio), [Azure Speech](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/overview).
+
+### Validação
+
+Execute npm run typecheck, npm run lint, npm run test:assistant, node --test tests/voice.test.ts, npm run test:e2e e npm run build. A suíte de navegador simula transcrição, síntese e microfone para validar a interface e o ciclo de sessão. Para homologação física, verificar em Chrome, Edge, Firefox, Safari, Android e iOS a permissão inicial, a qualidade em português, pausa de dois segundos, ruído ambiente, eco no alto-falante, interrupção e bloqueio da tela. Em navegadores sem reconhecimento, conferir o envio pelo teclado. O movimento da boca acompanha o período de reprodução e é uma aproximação visual.

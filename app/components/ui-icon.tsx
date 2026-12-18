@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 
 const paths = {
+  mic: "M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0zM5 11v1a7 7 0 0 0 14 0v-1m-7 8v3m-4 0h8",
   cart: "M2 3h3l3 13h11l3-9H6M10 20a1 1 0 1 1-2 0 1 1 0 1 1 2 0m10 0a1 1 0 1 1-2 0 1 1 0 1 1 2 0",
   car: "M3 12l3-7h12l3 7v6H3zm0 0h18M5 18v2m14-2v2M6 15h1m10 0h1",
   screen: "M2 3h20v13H2zM8 21h8m-4-5v5M9 7l-3 3 3 3m6-6 3 3-3 3",

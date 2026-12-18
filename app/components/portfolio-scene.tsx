@@ -57,9 +57,10 @@ function LocalTime() {
 function Plaza() {
   return <div className={styles.plaza}>
     <div className={styles.welcome}>
-      <h1>Samuel Alencar —<br /><span>Desenvolvedor<br />Full Stack Sênior.</span></h1>
-      <p>Crio aplicações e integro sistemas com React, Next.js, Node.js e TypeScript.</p>
-      <small>14+ anos em desenvolvimento</small>
+      <small>Samuel Alencar · Desenvolvedor Full Stack Sênior</small>
+      <h1>Da ideia ao software<br /><span>que o cliente usa.</span></h1>
+      <p>No Carrefour, levei duas semanas para entregar as telas de pagamento e reembolso via Pix, a tempo da Black Friday.</p>
+      <a href="#projetos">Conheça meus projetos →</a>
     </div>
     <a className={styles.portal} href="#sobre" data-action="Entrar" aria-label="Entrar na recepção" />
     <div className={styles.facts}>

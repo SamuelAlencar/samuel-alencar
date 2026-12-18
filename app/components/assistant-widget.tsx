@@ -15,16 +15,23 @@ export function AssistantWidget({
 	const introduced = useRef(false);
 	const [canExpand, setCanExpand] = useState(false);
 	const [fullscreen, setFullscreen] = useState(false);
+	const [browserFullscreen, setBrowserFullscreen] = useState(false);
 	const [fullscreenError, setFullscreenError] = useState(false);
 	useEffect(() => {
+		const displayMode = window.matchMedia("(display-mode: fullscreen)");
 		const sync = () => {
 			setCanExpand(Boolean(document.fullscreenEnabled));
 			setFullscreen(Boolean(document.fullscreenElement));
+			setBrowserFullscreen(displayMode.matches);
 			setFullscreenError(false);
 		};
 		sync();
 		document.addEventListener("fullscreenchange", sync);
-		return () => document.removeEventListener("fullscreenchange", sync);
+		displayMode.addEventListener("change", sync);
+		return () => {
+			document.removeEventListener("fullscreenchange", sync);
+			displayMode.removeEventListener("change", sync);
+		};
 	}, []);
 	async function toggleFullscreen() {
 		try {
@@ -102,7 +109,7 @@ export function AssistantWidget({
 					<button type="button" onClick={show}>
 						👋 Oi! Sou a SAM.IA, a assistente de IA do Samuel. Quer que eu te conte como ele começou ou te mostre um projeto dele? Vamos conversar!
 					</button>
-					<div className={styles.fullscreenInvite}>
+					{(!browserFullscreen || fullscreen) && <div className={styles.fullscreenInvite}>
 						{!fullscreen && <span>Vamos ver o escritório em tela cheia? <span className={styles.keyboardHint}>No computador, pressione <kbd>F11</kbd>{canExpand ? " ou use o ícone." : "."}</span></span>}
 						{canExpand && <button type="button" onClick={toggleFullscreen}
 							aria-label={fullscreen ? "Sair da tela cheia" : "Entrar em tela cheia"}
@@ -112,7 +119,7 @@ export function AssistantWidget({
 							</svg>
 						</button>}
 						{fullscreenError && <small role="status">O navegador bloqueou esta ação. Use a opção de tela cheia do navegador.</small>}
-					</div>
+					</div>}
 					</div>
 					<button
 						type="button"
