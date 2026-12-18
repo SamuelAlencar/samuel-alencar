@@ -1,5 +1,7 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Icon } from "./ui-icon";
+import { useChatVoice } from "./use-chat-voice";
 import {
 	actions,
 	greeting,
@@ -32,7 +34,7 @@ function href(action: Action) {
 		? external[action as keyof typeof external]
 		: "#" + action;
 }
-function ChatMessage({ item, hide }: { item: Message; hide: () => void }) {
+function ChatMessage({ item, hide, replay }: { item: Message; hide: () => void; replay?: (text:string)=>void }) {
 	const [vote, setVote] = useState(0),
 		[copied, setCopied] = useState(false);
 	return (
@@ -45,6 +47,7 @@ function ChatMessage({ item, hide }: { item: Message; hide: () => void }) {
 			))}
 			{item.role === "assistant" && item !== first && (
 				<footer>
+					{replay && <button type="button" onClick={()=>replay(item.text)}>Ouvir</button>}
 					<button
 						type="button"
 						onClick={() =>
@@ -93,8 +96,26 @@ export default function Chat({
 		context = useRef(""),
 		request = useRef<AbortController | null>(null);
 	const [result,setResult]=useState<Answer["status"]|null>(null);
+	const abortVoiceRequest=useCallback(()=>{
+		request.current?.abort();request.current=null;setBusy(false);
+	},[]);
+	const voice=useChatVoice(open,send,abortVoiceRequest);
+	const avatar=useRef<HTMLCanvasElement>(null);
+	useEffect(()=>{
+		const active=open && ["speaking","listening","thinking"].includes(voice.phase);
+		const animate=active && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+		const paint=()=>drawSamAvatar(avatar.current,active?voice.phase:"idle",
+			animate && voice.phase==="listening"?.35*Math.sin(performance.now()*.002):0);
+		paint();
+		if(!animate)return;
+		const timer=window.setInterval(paint,100);
+		return ()=>clearInterval(timer);
+	},[open,voice.phase]);
+	function typed(text:string){voice.cancel();void send(text);}
 	useEffect(()=>{
 		if(!open){onMood("idle");return;}
+		if(voice.phase==="speaking" || voice.phase==="listening"){onMood(voice.phase);return;}
+		if(voice.phase==="error"){onMood("error");return;}
 		if(busy){onMood("thinking");return;}
 		if(error){onMood("error");return;}
 		if(draft){onMood("listening");return;}
@@ -102,7 +123,7 @@ export default function Chat({
 		onMood(result==="unknown"?"confused":"speaking");
 		const timer=setTimeout(()=>onMood(result==="unknown"?"idle":"happy"),1100);
 		return ()=>clearTimeout(timer);
-	},[open,busy,error,draft,result,onMood]);
+	},[open,busy,error,draft,result,onMood,voice.phase]);
 	useEffect(() => () => request.current?.abort(), []);
 	useEffect(() => {
 		if (open) input.current?.focus({ preventScroll: true });
@@ -119,6 +140,7 @@ export default function Chat({
 		}
 	}, [draft]);
 	function reset() {
+		voice.cancel();
 		setResult(null);
 		request.current?.abort();
 		request.current = null;
@@ -168,6 +190,7 @@ export default function Chat({
 					actions: answer.actions,
 				},
 			]);
+			return answer.text;
 		} catch (e) {
 			if (!ctrl.signal.aborted) {
 				setError(
@@ -190,6 +213,7 @@ export default function Chat({
 			role="dialog"
 			aria-label="SAM.IA, assistente virtual do Samuel"
 			className={styles.chat}
+			data-voice={voice.phase}
 			onKeyDown={(e) => {
 				if (e.key === "Escape") {
 					e.stopPropagation();
@@ -198,7 +222,7 @@ export default function Chat({
 			}}
 		>
 			<header>
-				<canvas ref={drawSamAvatar} width={120} height={100} className={styles.avatar} aria-hidden="true" />
+				<canvas ref={avatar} width={120} height={100} className={styles.avatar} role="img" aria-label="SAM.IA" />
 				<strong>SAM.IA</strong>
 				<button type="button" onClick={reset} aria-label="Nova conversa">
 					↻
@@ -216,9 +240,9 @@ export default function Chat({
 			</header>
 			<div ref={log} className={styles.log} role="log">
 				{messages.map((m) => (
-					<ChatMessage key={m.id} item={m} hide={() => hide(false)} />
+					<ChatMessage key={m.id} item={m} hide={() => hide(false)} replay={voice.playable && voice.enabled && !busy ? voice.replay : undefined}/>
 				))}
-				{busy && <p role="status">Consultando a base…</p>}
+				{busy && voice.phase!=="thinking" && <p role="status">Consultando a base…</p>}
 				{messages.length === 1 &&
 					[0, 1, 2].map((i) => {
 						const q = suggestions[(offset + i) % suggestions.length];
@@ -227,7 +251,7 @@ export default function Chat({
 								type="button"
 								className={styles.suggestion}
 								key={q}
-								onClick={() => send(q)}
+								onClick={() => typed(q)}
 							>
 								{q}
 							</button>
@@ -235,10 +259,23 @@ export default function Chat({
 					})}
 			</div>
 			{error && <p role="alert">{error}</p>}
+			{voice.phase!=="idle" && <div role="status">{voice.notice || ({
+				permission:"Aguardando permissão para ouvir…",listening:"Estou ouvindo…",transcribing:"Só um instante, estou transcrevendo…",
+				thinking:"Deixe-me pensar…",speaking:"SAM.IA está falando…",error:"Tente novamente."
+			}[voice.phase])} {voice.partial}
+				{voice.phase!=="error" && <button type="button" onClick={voice.cancel}>{voice.continuous?"Encerrar conversa":"Interromper"}</button>}
+			</div>}
+			<details className={styles.voiceOptions}><summary>{voice.available?"Opções de voz":"Voz indisponível para entrada · opções"}</summary>
+				<small>Seu navegador pode enviar áudio ao serviço de voz dele. O portfólio recebe apenas o texto.</small>
+				{!voice.available && <p>Reconhecimento de voz indisponível neste navegador. Você pode digitar.</p>}
+				<label><input type="checkbox" checked={voice.enabled} disabled={!voice.playable} onChange={e=>voice.preference(e.target.checked,voice.rate)}/> Responder em voz alta</label>
+				<label>Velocidade <select value={voice.rate} onChange={e=>voice.preference(voice.enabled,Number(e.target.value))}>{[.85,1,1.15,1.3].map(v=><option key={v} value={v}>{v}×</option>)}</select></label>
+				<button type="button" disabled={!voice.available || busy} onClick={()=>voice.continuous?voice.cancel():voice.start(true)}>{voice.continuous?"Encerrar modo contínuo":"Iniciar conversa contínua"}</button>
+			</details>
 			<form
 				onSubmit={(e) => {
 					e.preventDefault();
-					void send(draft);
+					typed(draft);
 				}}
 			>
 				<textarea
@@ -256,10 +293,15 @@ export default function Chat({
 							!e.nativeEvent.isComposing
 						) {
 							e.preventDefault();
-							void send(draft);
+							typed(draft);
 						}
 					}}
 				/>
+				<button type="button" ref={voice.meter} className={styles.microphone}
+					disabled={!voice.available || busy || voice.phase==="permission" || voice.phase==="transcribing"}
+					aria-label={voice.phase==="listening"?"Finalizar gravação":"Falar com a SAM.IA"} aria-pressed={voice.phase==="listening"}
+					title="Falar com a SAM.IA. O navegador pode processar áudio externamente."
+					onClick={()=>voice.phase==="listening"?voice.stop():voice.start(false)}><Icon name="mic"/></button>
 				<button
 					type="submit"
 					disabled={!draft.trim() || busy}
@@ -269,6 +311,7 @@ export default function Chat({
 				</button>
 			</form>
 			<small>
+				{voice.available && "Ao usar voz, o navegador pode processar o áudio externamente. "}
 				Dúvidas sem resposta podem ser registradas de forma anonimizada.
 			</small>
 		</section>

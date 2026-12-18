@@ -307,7 +307,7 @@ function guide(p: Pen, x: number, y: number, size: number, phase: number, pose: 
   p.lineWidth = 1.4; p.strokeStyle = "#a86551";
   p.beginPath(); p.moveTo(1,-65); p.quadraticCurveTo(5,-60,1,-60); p.stroke();
   const cornerY = mood === "happy" ? -55.8 : -54.5;
-  const lipGap = mood === "speaking" ? 2.8 : .25;
+  const lipGap = mood === "speaking" ? 1.55+1.25*Math.sin(performance.now()*.023) : .25;
   const lipstick = p.createLinearGradient(0,-57,0,-49+lipGap);
   lipstick.addColorStop(0,"#a53b51");
   lipstick.addColorStop(.44,"#923447");
@@ -344,11 +344,11 @@ function guide(p: Pen, x: number, y: number, size: number, phase: number, pose: 
   p.restore();
 }
 
-export function drawSamAvatar(canvas: HTMLCanvasElement | null) {
+export function drawSamAvatar(canvas: HTMLCanvasElement | null, mood="idle", gazeX=0) {
   const p=canvas?.getContext("2d");
   if (!canvas || !p) return;
   p.clearRect(0,0,canvas.width,canvas.height);
-  guide(p,49,122,102,0,{gazeX:0,gazeY:0,reach:0},1,1,null);
+  guide(p,49,122,102,0,{gazeX,gazeY:0,reach:0},1,1,null,mood);
 }
 
 export function createTunnelLights(canvas: HTMLCanvasElement, foreground: HTMLCanvasElement, anchor?: HTMLDivElement | null) {
@@ -678,6 +678,11 @@ export function createTunnelLights(canvas: HTMLCanvasElement, foreground: HTMLCa
     const feet = seatFeet + (height * .91 - seatFeet) * approach;
     const scale = standingScale + (Math.min(height * .63, width * .80) - standingScale) * approach;
     if(anchor){
+      const headTop = feet - scale * 1.22;
+      const headBottom = feet - scale * .62;
+      const below = headTop < Math.min(250, height * .42) && height-headBottom > headTop;
+      anchor.dataset.inviteBelow = String(below);
+      anchor.style.setProperty("--invite-edge", (below ? headBottom+10 : height-headTop+10)+"px");
       anchor.style.setProperty("--robot-x",x+"px");
       anchor.style.setProperty("--robot-y",(feet-scale*.5)+"px");
       anchor.style.setProperty("--robot-height",scale+"px");

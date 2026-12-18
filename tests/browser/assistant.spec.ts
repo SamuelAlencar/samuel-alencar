@@ -13,9 +13,14 @@ test("SAM.IA mostra a apresentação ao passar o mouse sem acender o brilho",asy
  const robot=page.getByRole("button",{name:"Conversar com a SAM.IA"});
  const invite=page.getByRole("button",{name:/Oi! Sou a SAM\.IA/});
  await robot.hover();await expect(invite).toBeVisible();
+ await expect(invite).toBeInViewport({ratio:1});
  await expect(robot).toHaveCSS("box-shadow","none");
  await page.mouse.move(1,1);await expect(invite).toBeHidden();
- await robot.hover();await invite.click();await expect(page.getByRole("textbox",{name:"Sua pergunta"})).toBeFocused();
+ const bounds=await robot.boundingBox();
+ if(!bounds)throw new Error("SAM.IA fora da cena");
+ await page.mouse.move(bounds.x+bounds.width/2,bounds.y-bounds.height*.07);
+ await expect(invite).toBeInViewport({ratio:1});
+ await invite.click();await expect(page.getByRole("textbox",{name:"Sua pergunta"})).toBeFocused();
 });
 test("contexto assinado fica limitado à sessão emissora",async({request,playwright})=>{
  const headers={Origin:"http://localhost:3187"};
