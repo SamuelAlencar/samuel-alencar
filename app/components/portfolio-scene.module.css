@@ -121,7 +121,7 @@
 .welcome {
   position: absolute;
   top: max(17%, calc(var(--top) + var(--bar) + 3.5svh));
-  left: var(--edge);
+  right: var(--edge);
 }
 .welcome h1, .copy h2, .disciplines h2, .copy h3 {
   margin: 0;
@@ -425,3 +425,104 @@
   .transcript { padding: 32px 5%; }
   .transcript details { padding-block: 12px; }
 }
+
+.posters button { position: relative; border: 2px solid #809097; border-radius: 5px; -webkit-box-reflect: unset; }
+.posters button::before, .posters button::after { content: ""; position: absolute; top: 100%; background: #46545e; }
+.posters button::before { left: 43%; width: 14%; height: 9%; }
+.posters button::after { top: 108%; left: 18%; width: 64%; height: 3%; border-radius: 50%; }
+.screen { border: 5px solid #24313b; border-block: 7px solid #111c25; -webkit-box-reflect: unset; }
+.stage[data-section="contato"] .exhibition::before { background: #10202e26; }
+.businessCard {
+  position: absolute; left: 59%; top: 51%; translate: -50% -50%;
+  width: min(520px, 77vw); max-height: 65svh; overflow: auto; box-sizing: border-box;
+  padding: clamp(18px,3vw,38px); border-radius: 6px; border-left: 7px solid #396180;
+  box-shadow: 0 20px 50px #12202b66; background: #f4f0e7; color: #1b3042;
+}
+.businessCard h2 { margin: 0; font: 600 clamp(23px,3vw,43px)/1.1 Georgia,serif; }
+.businessCard p { margin: .4em 0 1.2em; }
+.businessCard address { font-style: normal; line-height: 1.55; }
+.cardLinks { display:flex; flex-wrap:wrap; gap:6px; margin-top:16px; }
+.cardLinks a { padding:7px 10px; border-radius:4px; background:#253c50; color:white; font-size:13px; }
+.businessCard .return { margin-top:14px; font-size:13px; }
+@keyframes handCard {
+  from { transform: translate(-31vw,10vh) scale(.06) rotate(-9deg); }
+  to { transform: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .businessCard { animation: handCard 1.1s cubic-bezier(.3,.05,.16,1) .32s backwards; }
+}
+@media(max-width:760px) {
+  .businessCard { left:52%; top:53%; width:86vw; }
+}
+
+/* The exhibits occupy the sign, furniture and screen surfaces in each room. */
+.stage .exhibition:not(:has(.businessCard))::before { display:none; }
+.welcome, .facts {
+  background:linear-gradient(120deg,#344958,#192934 80%);
+  border:1px solid #82969c; box-shadow:3px 5px 0 #23323c,0 12px 20px #12202a45;
+  padding:clamp(10px,1.5vw,22px); border-radius:3px;
+}
+.welcome { width:39%; }
+.welcome h1 { font-size:clamp(25px,3.35vw,66px); }
+.welcome p { width:auto; margin:.8em 0; }
+.welcome small { color:#c5d8df; }
+.facts { align-items:center; bottom:4%; }
+.stage[data-section="sobre"] .copy, .workstation, .projection, .totemRow {
+  position:absolute; box-sizing:border-box; top:19%; bottom:auto;
+  max-height:61%; overflow:auto; scrollbar-width:thin;
+}
+.stage[data-section="sobre"] .copy {
+  left:55%; width:40%; padding:clamp(16px,2vw,30px);
+  border:5px solid #74634f; border-radius:3px; background:#f1eadb; color:#283540;
+  box-shadow:3px 6px 0 #574c40,0 14px 25px #15212b40;
+}
+.stage[data-section="sobre"] .copy h2 span {color:#486176;}
+.workstation, .projection, .totem {
+  padding:clamp(14px,1.7vw,28px); line-height:1.45;
+}
+.workstation { left:4%; width:42%; background:#12242d; color:#e3eef2;
+  border:7px solid #344048; border-bottom:14px solid #28323a; border-radius:9px;
+  box-shadow:0 7px 0 #1a242d,0 14px 22px #0004; }
+.workstation nav,.skillKeys { display:flex;flex-wrap:wrap;gap:6px;margin:.7em 0; }
+.workstation nav a,.skillKeys button { background:#283d48;color:#e7eff4;padding:.45em .75em;border-radius:4px;font-size:.85em; }
+.workstation nav a[aria-current] { background:#c9dfec;color:#18323f; }
+.projection {left:55%;width:42%; background:#eaece4;color:#213341;border-block:8px solid #2e3841;
+  box-shadow:0 8px 20px #10192360; }
+.stage[data-right="true"] .projection {left:3%;}
+.slideImage {position:relative;height:clamp(72px,18vh,180px);margin-bottom:.7em;background:#d6ddd9;}
+.slideImage img {object-fit:contain;}
+.projection small {display:block;}
+.workstation h2,.projection h2,.totem h2 {margin:.15em 0;font-size:clamp(20px,2vw,36px);line-height:1.1;}
+.totemRow {left:4%;width:92%;display:flex;align-items:stretch;justify-content:space-between;gap:12%;padding:0 0 28px;}
+.totem {width:38%;background:linear-gradient(125deg,#203443,#12212e);
+  border:3px solid #78868b;border-bottom:8px solid #465661;border-radius:5px;
+  box-shadow:0 9px 0 -3px #445157,0 17px 0 -4px #27343e;color:#edf2ef;}
+.totem strong {display:block;margin:.6em 0;}
+.studyLink {position:absolute;bottom:0;right:0;background:#233643;padding:3px 12px;color:white;}
+@media(max-width:760px),(max-aspect-ratio:1/1) {
+  .welcome { width:59%;top:16%; }
+  .welcome h1 {font-size:clamp(20px,5vw,38px);}
+  .welcome p,.welcome small {font-size:13px;}
+  .facts {bottom:3%;gap:6px;}
+  .stage[data-section="sobre"] .copy,.workstation,.stage .projection,.stage[data-right="true"] .projection,.totemRow {
+    left:5%;width:90%;top:43%;max-height:45%;bottom:auto;
+  }
+  .totemRow {gap:10px;display:grid;grid-template-columns:1fr; }
+  .totem {width:100%;box-sizing:border-box;}
+  .studyLink {position:static;justify-self:end;}
+  .slideImage {height:10svh;}
+}
+
+.stage[data-section] .exhibition .projection {
+  left:var(--slide-left); top:var(--slide-top); width:var(--slide-width); height:var(--slide-height);
+  max-height:none; border:0; box-shadow:none; overflow:auto; overscroll-behavior:contain;
+  padding:clamp(10px,1.4vw,22px); scrollbar-width:thin;
+}
+.projection .slideImage {float:right;width:42%;height:clamp(60px,17svh,155px);margin:0 0 10px 14px;}
+.experienceSlide + .experienceSlide {margin-top:1em;padding-top:.8em;border-top:1px solid #9aabab;}
+.projection .action {margin-top:.7em;}
+.slideControls { position:sticky; top:0; z-index:1; display:flex; align-items:center; justify-content:space-between; gap:12px; background:#eaece4; border-bottom:1px solid #b6c1c2; padding:3px 0 6px; margin-bottom:10px; }
+.slideControls button { background:#294458; color:white; border-radius:4px; min-width:44px; min-height:36px; }
+.slideControls button:disabled { opacity:.35; }
+.slideHighlights { clear:both; padding-left:1.3em; list-style:disc; }
+.slideHighlights li { margin-block:.45em; }

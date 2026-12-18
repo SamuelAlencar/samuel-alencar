@@ -13,6 +13,27 @@ export function AssistantWidget({
 		[invite, setInvite] = useState(false);
 	const [preview, setPreview] = useState(false);
 	const introduced = useRef(false);
+	const [canExpand, setCanExpand] = useState(false);
+	const [fullscreen, setFullscreen] = useState(false);
+	const [fullscreenError, setFullscreenError] = useState(false);
+	useEffect(() => {
+		const sync = () => {
+			setCanExpand(Boolean(document.fullscreenEnabled));
+			setFullscreen(Boolean(document.fullscreenElement));
+			setFullscreenError(false);
+		};
+		sync();
+		document.addEventListener("fullscreenchange", sync);
+		return () => document.removeEventListener("fullscreenchange", sync);
+	}, []);
+	async function toggleFullscreen() {
+		try {
+			if (document.fullscreenElement) await document.exitFullscreen();
+			else await document.documentElement.requestFullscreen();
+		} catch {
+			setFullscreenError(true);
+		}
+	}
 	const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 	useEffect(() => () => clearTimeout(closeTimer.current), []);
 	const trigger = useRef<HTMLButtonElement>(null);
@@ -77,9 +98,22 @@ export function AssistantWidget({
 			/>
 			{(invite || preview) && !open && (
 				<aside className={styles.invite}>
+					<div>
 					<button type="button" onClick={show}>
 						👋 Oi! Sou a SAM.IA, a assistente de IA do Samuel. Quer que eu te conte como ele começou ou te mostre um projeto dele? Vamos conversar!
 					</button>
+					<div className={styles.fullscreenInvite}>
+						{!fullscreen && <span>Vamos ver o escritório em tela cheia? <span className={styles.keyboardHint}>No computador, pressione <kbd>F11</kbd>{canExpand ? " ou use o ícone." : "."}</span></span>}
+						{canExpand && <button type="button" onClick={toggleFullscreen}
+							aria-label={fullscreen ? "Sair da tela cheia" : "Entrar em tela cheia"}
+							title={fullscreen ? "Sair da tela cheia" : "Entrar em tela cheia"}>
+							<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+								<path d={fullscreen ? "M3 9h6V3m6 0v6h6M3 15h6v6m6 0v-6h6" : "M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"}/>
+							</svg>
+						</button>}
+						{fullscreenError && <small role="status">O navegador bloqueou esta ação. Use a opção de tela cheia do navegador.</small>}
+					</div>
+					</div>
 					<button
 						type="button"
 						aria-label="Dispensar convite"

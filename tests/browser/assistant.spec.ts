@@ -1,4 +1,12 @@
 import {test,expect} from "@playwright/test";
+test("convite da SAM.IA permite entrar em tela cheia",async({page})=>{
+ await page.goto("/");
+ await expect(page.getByText("F11",{exact:true})).toBeVisible({timeout:12000});
+ await page.getByRole("button",{name:"Entrar em tela cheia"}).click();
+ await expect.poll(()=>page.evaluate(()=>document.fullscreenElement===document.documentElement)).toBe(true);
+ await page.getByRole("button",{name:"Sair da tela cheia"}).click();
+ await expect.poll(()=>page.evaluate(()=>document.fullscreenElement===null)).toBe(true);
+});
 test("SAM.IA mostra a apresentação ao passar o mouse sem acender o brilho",async({page})=>{
  await page.addInitScript(()=>sessionStorage.setItem("samuel-chat-invite","1"));
  await page.goto("/");

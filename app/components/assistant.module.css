@@ -11,3 +11,7 @@
 .log{flex:1;overflow:auto;overscroll-behavior:contain}.log article{padding:10px;border-radius:12px;background:#24324a;margin:6px 12% 8px 0}.log article[data-role=user]{margin:6px 0 8px 15%;background:#344c91}.log p{white-space:pre-wrap;overflow-wrap:anywhere}.log a,.suggestion{display:inline-block;margin:4px;color:#b6f4ff;text-decoration:underline}.chat footer{font-size:12px}.chat [aria-pressed=true]{background:#385896}.chat textarea{min-width:0;flex:1;resize:none;color:inherit;background:#0b1323;border:1px solid #596e89;border-radius:10px;padding:8px;font:inherit}.chat small{color:#bdccdd}.chat button:disabled{opacity:.5}
 @media(max-width:550px){.chat{position:fixed;left:8px;bottom:max(8px,env(safe-area-inset-bottom));height:min(520px,75dvh);width:calc(100% - 16px)}}
 @media(prefers-reduced-motion:no-preference){.chat:not([hidden]),.invite{animation:appear .18s ease-out}@keyframes appear{from{opacity:0;transform:translateY(5px)}}}
+.fullscreenInvite{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-top:1px solid #56697c;margin-top:6px;padding:8px 6px 0;font-size:.9em}
+.fullscreenInvite>span{flex:1}
+.fullscreenInvite button{display:grid;place-items:center;min-width:44px;min-height:44px;border:1px solid #879bb1;border-radius:8px}
+@media(hover:none) and (pointer:coarse){.keyboardHint{display:none}.fullscreenInvite:not(:has(button)){display:none}}

@@ -111,11 +111,13 @@ export const education = [
     degree: "Pós-graduação em Desenvolvimento Web",
     school: "SENAC",
     period: "Jul 2025 — Ago 2026",
+    context: "Cursei a pós-graduação quando já trabalhava com desenvolvimento web. Durante esse período, participei da modernização de aplicações no Sesc SP e, depois, desenvolvi a plataforma comercial Venda Cantada na CAOA.",
   },
   {
     degree: "Bacharelado em Sistemas de Informação",
     school: "UNIBAN · Campus Osasco",
     period: "Concluído em 2011",
+    context: "Concluí o bacharelado enquanto trabalhava no marketing da Tok&Stok, onde criava e mantinha páginas da intranet. Em janeiro de 2012, passei a integrar a equipe de desenvolvimento web da empresa.",
   },
 ];
 

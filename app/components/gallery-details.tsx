@@ -10,6 +10,9 @@ export type PortfolioItem = {
   category?: string;
   subtitle?: string;
   summary?: string;
+  narrative?: string;
+  highlights?: string[];
+  reference?: ReactNode;
   preview?: string[];
   image?: string;
   detail: ReactNode;

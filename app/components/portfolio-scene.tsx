@@ -1,6 +1,7 @@
-"use client";
+﻿"use client";
 
 import { sitePath } from "../lib/site-path";
+import { profile } from "../data/portfolio";
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Icon } from "./ui-icon";
@@ -32,7 +33,7 @@ function itinerary(collections: Collections) {
   const route: Stop[] = [];
   for (const section of chapters) {
     const items = section === "apresentacao" || section === "sobre" ? [] : collections[section];
-    const count = section === "experiencias" || section === "formacao" ? 2 : section === "contato" ? items.length : 1;
+    const count = section === "contato" ? Math.max(1,items.length) : 1;
     for (let i = 0; i < Math.max(1, items.length); i += count) {
       const id = i ? section + "-" + (i + 1) : section;
       route.push({ id, section, items: items.slice(i, i + count), index: i });
@@ -58,9 +59,9 @@ function Plaza() {
     <div className={styles.welcome}>
       <h1>Samuel Alencar —<br /><span>Desenvolvedor<br />Full Stack Sênior.</span></h1>
       <p>Crio aplicações e integro sistemas com React, Next.js, Node.js e TypeScript.</p>
+      <small>14+ anos em desenvolvimento</small>
     </div>
-    <div className={styles.badge}><span aria-hidden="true">☆</span><strong>14+ anos</strong> em desenvolvimento</div>
-    <a className={styles.portal} href="#sobre" data-action="Entrar" aria-label="Entrar no corredor" />
+    <a className={styles.portal} href="#sobre" data-action="Entrar" aria-label="Entrar na recepção" />
     <div className={styles.facts}>
       <div><a href="#skill-front-end">Front-end e mobile</a><a href="#skill-back-end">Back-end e APIs</a>
         <a href="#skill-e-commerce">E-commerce</a><a href="#skill-ia">IA aplicada</a></div>
@@ -85,67 +86,48 @@ function Exhibition({ stop, route, open }: {
     <div className={styles.numbers}><span>14+<small>Anos de desenvolvimento</small></span><span>6<small>Empresas</small></span><span>{route.filter(point => point.section === "projetos").length}<small>Projetos selecionados</small></span></div>
     <a className={styles.action} href={sitePath("/curriculo-samuel-alencar.pdf")} download>Baixar currículo ↓</a>
   </div>;
-  if (section === "habilidades") return <>
-    <div className={styles.disciplines}>
-      <h2>Competências<span>.</span></h2>
-      <div>{route.filter(point => point.section === section).map(point =>
-        <a key={point.id} href={"#" + point.id} aria-current={point.id === stop.id ? "step" : undefined}>{point.items[0].title}</a>
-      )}</div>
+  if (section === "habilidades") return <section className={styles.workstation}>
+    <h2>Competências</h2>
+    <nav aria-label="Áreas de competência">{route.filter(point => point.section === section).map(point =>
+      <a key={point.id} href={"#" + point.id} aria-current={point.id === stop.id ? "step" : undefined}>{point.items[0].title}</a>
+    )}</nav>
+    <h3>{item.title}</h3><p>{item.summary}</p>
+    <div className={styles.skillKeys}>{item.preview?.map(skill =>
+      <button key={skill} onClick={() => open(item)}>{skill}</button>)}</div>
+    <button className={styles.action} onClick={() => open(item)}>Ver tecnologias ↗</button>
+  </section>;
+  if (section === "contato") return <article className={styles.businessCard} aria-label="Cartão de visita de Samuel Alencar">
+    <h2>{profile.fullName}</h2><p>Desenvolvedor Full Stack Sênior</p>
+    <address>{profile.location} · Brasil<br/>
+      <a href={"mailto:"+profile.email}>{profile.email}</a><br/>
+      <a href={"tel:+"+profile.whatsapp.split("/").pop()}>{profile.phone}</a>
+    </address>
+    <div className={styles.cardLinks}>
+      {Object.entries({LinkedIn:profile.linkedin,GitHub:profile.github,WhatsApp:profile.whatsapp,
+        Instagram:"https://www.instagram.com/samuelnalencar/",Facebook:"https://www.facebook.com/samuel.nascimento.311/"}).map(([name,url])=>
+        <a key={name} href={url} target="_blank" rel="noopener noreferrer">{name}</a>)}
+      <a href={sitePath("/curriculo-samuel-alencar.pdf")} download>Currículo PDF</a>
     </div>
-    <div className={styles.cluster}>
-      {item.preview?.map((skill, i, list) => {
-        const angle = i / list.length * Math.PI * 2 + .45;
-        return <button key={skill} type="button" onClick={() => open(item)} data-action="Abrir"
-          style={{ left: (50 + Math.cos(angle) * 36) + "%", top: (50 + Math.sin(angle) * 43) + "%",
-            "--size": .92 + Math.sin(angle) * .17 } as CSSProperties}>{skill}</button>;
-      })}
-    </div>
-    <div className={styles.copy}>
-      <small>{pad(index + 1)} / {pad(route.filter(point => point.section === section).length)}</small>
-      <h2>{item.title}</h2><p>{item.summary}</p>
-      <button className={styles.action} type="button" onClick={() => open(item)}>Ver tecnologias ↗</button>
-    </div>
-  </>;
-  if (section === "projetos") return <>
-    <button className={styles.screen} type="button" onClick={() => open(item)}
-      aria-label={"Abrir projeto " + item.title} data-action="Abrir">
-      {item.image ? <Image src={sitePath(item.image)} alt="" fill sizes="(max-width: 760px) 82vw, 39vw" /> :
-        <span><Icon name="mobile" size={48} />{item.title}</span>}
-    </button>
-    <div className={styles.copy}>
-      <h2>Projetos<br /><span>selecionados.</span></h2>
-      <hr /><small>{pad(index + 1)} / {item.category}</small>
-      <h3>{item.title}</h3><p>{item.summary}</p>
-      <small>{item.preview?.join(" / ")}</small>
-      <button type="button" className={styles.action} onClick={() => open(item)}>Abrir projeto ↗</button>
-    </div>
-  </>;
-  if (section === "contato") return <div className={styles.copy}>
-    <h2>Vamos<br /><span>conversar?</span></h2>
-    <p>Carapicuíba, SP · Brasil</p>
-    <div className={styles.channels}>{items.map(channel => <button key={channel.id} className={styles.action}
-      type="button" onClick={() => open(channel)}>{channel.title} ↗</button>)}</div>
     <a className={styles.return} href="#apresentacao">↑ Voltar ao início</a>
-  </div>;
-  return <>
-    <div className={styles.posters}>
-      {items.map((entry, i) => <button type="button" key={entry.id} onClick={() => open(entry)} data-action="Abrir">
-        <small>{entry.meta}</small><strong>{entry.title}</strong>
-        <span className={styles.emblem} aria-hidden="true"><i /><i /><i /><i /></span>
-        <b>{entry.meta?.match(/\d{4}/)?.[0] ?? pad(index + i + 1)}</b>
-      </button>)}
-    </div>
-    <div className={styles.copy}>
-      {index === 0 && <h2>{titles[section]}<span>.</span></h2>}
-      {items.map(entry => <article key={entry.id}>
-        <small>{entry.meta}</small>
-        <h3><button type="button" onClick={() => open(entry)}>{entry.title} ↗</button></h3>
-        {entry.subtitle && <strong>{entry.subtitle}</strong>}
-        <p>{entry.summary}</p>
-      </article>)}
-      {section === "formacao" && <a href={sitePath("/estudos")} className={styles.action}>Área de estudos ↗</a>}
-    </div>
-  </>;
+  </article>;
+  const slides = route.filter(point => point.section === section);
+  return <section className={styles.projection} aria-label={titles[section]}>
+    <nav className={styles.slideControls} aria-label="Navegação de slides">
+      <button disabled={!index} onClick={()=>location.hash=slides[index-1].id} aria-label="Slide anterior">←</button>
+      <span>{titles[section]} · {index+1} / {slides.length}</span>
+      <button disabled={index===slides.length-1} onClick={()=>location.hash=slides[index+1].id} aria-label="Próximo slide">→</button>
+    </nav>
+    {item.image && <div className={styles.slideImage}><Image src={sitePath(item.image)} alt="" fill sizes="(max-width: 760px) 85vw, 45vw" /></div>}
+    <small>{item.meta ?? item.category}</small><h2>{item.title}</h2>
+    {item.subtitle && <strong>{item.subtitle}</strong>}
+    {item.summary && <p>{item.summary}</p>}
+    {item.narrative && <p>{item.narrative}</p>}
+    {item.highlights && <ul className={styles.slideHighlights}>{item.highlights.map(line=><li key={line}>{line}</li>)}</ul>}
+    {item.reference}
+    <small>{item.preview?.join(" / ")}</small>
+    <button className={styles.action} onClick={()=>open(item)} aria-label={(section==="projetos"?"Abrir projeto ":"Ver detalhes de ")+item.title}>Ver detalhes ↗</button>
+    {section === "formacao" && <a className={styles.action} href={sitePath("/estudos")}>Área de estudos ↗</a>}
+  </section>;
 }
 
 export default function PortfolioScene({ networks }: { networks: Collections }) {
@@ -162,6 +144,18 @@ export default function PortfolioScene({ networks }: { networks: Collections }) 
   const [selected, setSelected] = useState<PortfolioItem | null>(null);
   const [menu, setMenu] = useState(false);
   const stop = route[active];
+  useEffect(() => {
+    if(selected || !["experiencias","projetos","formacao"].includes(stop.section)) return;
+    function changeSlide(event: KeyboardEvent) {
+      if(event.defaultPrevented || event.altKey || event.metaKey || event.ctrlKey ||
+        (event.target instanceof Element && event.target.closest("input,textarea,select,[contenteditable=true],[data-open=true],[role=dialog],dialog"))) return;
+      const direction = event.key==="ArrowRight" ? 1 : event.key==="ArrowLeft" ? -1 : 0;
+      const next = route[active+direction];
+      if(direction && next?.section===stop.section) { event.preventDefault(); location.hash=next.id; }
+    }
+    window.addEventListener("keydown",changeSlide);
+    return () => window.removeEventListener("keydown",changeSlide);
+  },[active,route,selected,stop.section]);
   const last = route.length - 1;
   const dark = ["apresentacao", "projetos", "contato"].includes(stop.section);
   const right = stop.section === "sobre" || stop.section === "habilidades" ||
@@ -170,12 +164,14 @@ export default function PortfolioScene({ networks }: { networks: Collections }) 
   useEffect(() => {
     const root = track.current!, view = stage.current!, surface = canvas.current!;
     const corridor = createTunnelLights(surface, foreground.current!,robotAnchor.current);
+    const chapterStarts = chapters.map(section => route.findIndex(point => point.section === section));
     const reduce = matchMedia("(prefers-reduced-motion: reduce)");
     let frame = 0, previous = -1, time = 0;
     let current = 0, aim = 0, look = 0, distance = 1, origin = 0;
     let pointer: { x: number; y: number } | null = null;
     let hovered: Element | null = null;
     let gestureStart = 0;
+    let presentationStarted = 0;
     let blinkTimer = 0;
     let blinkStart: number | null = null;
     let blinkDuration = 0;
@@ -183,8 +179,6 @@ export default function PortfolioScene({ networks }: { networks: Collections }) 
     let materialization = 1;
     let pending: { station: number; item: PortfolioItem } | undefined;
     let disposed = false;
-    const projects = route.findIndex(point => point.section === "projetos");
-    const training = route.findIndex(point => point.section === "formacao");
     const idleVisit = corridor && createIdleVisit(schedule, reduce);
 
     function queueBlink() {
@@ -233,6 +227,7 @@ export default function PortfolioScene({ networks }: { networks: Collections }) 
       }
       const point = route[station];
       if (station !== previous) {
+        presentationStarted = now;
         previous = station;
         root.dataset.station = point.section;
         setActive(station);
@@ -240,8 +235,6 @@ export default function PortfolioScene({ networks }: { networks: Collections }) 
       }
       const position = reduce.matches ? station : current;
       const delta = position - station;
-      const fade = (x: number) => Math.min(1, Math.max(0, x * 2.5));
-      const night = Math.max(Math.min(fade(position - projects + .7), fade(training - position - .3)), fade(position - last + .7));
       const side = (n: number) => {
         const item = route[n];
         if (item.section === "habilidades") return Math.sin(n * 1.8) * .18;
@@ -262,8 +255,16 @@ export default function PortfolioScene({ networks }: { networks: Collections }) 
         queueBlink();
       }
       const visit = idleVisit?.sample(now) ?? null;
-      const posing = corridor?.draw(position, sway, reduce.matches ? 0 : look, night,
-        reduce.matches ? null : pointer, reach, blend, blink, materialization, visit);
+      const chapter = chapters.indexOf(route[from].section);
+      const span = (chapterStarts[chapter+1] ?? last+1) - chapterStarts[chapter];
+      const daylightProgress = (chapter + (position-chapterStarts[chapter])/span)/(chapters.length-1);
+      if (teleport) presentationStarted = now;
+      const presentation = reduce.matches ? 1 : Math.min(1,(now-presentationStarted)/2200);
+      const exhibitOnRight = point.section === "sobre" || point.section === "contato" ||
+        (point.section === "projetos" && point.index % 2 === 0) ||
+        ((point.section === "experiencias" || point.section === "formacao") && point.index % 4 === 2);
+      const posing = corridor?.draw(position, sway, reduce.matches ? 0 : look, point.section, daylightProgress,
+        reduce.matches ? null : pointer, reach, blend, blink, materialization, visit, presentation, exhibitOnRight);
       // Let the exhibits settle even if the wheel stops between markers.
       const motion = Math.min(1, Math.abs(target - current) * 14);
       view.style.setProperty("--delta", String(station === 0 ? delta : delta * motion));
@@ -274,7 +275,7 @@ export default function PortfolioScene({ networks }: { networks: Collections }) 
         setSelected(pending.item);
         pending = undefined;
       }
-      if (visit || teleport || materialization < 1 || current !== target || look !== aim || posing || blink < 1 || (inviting && beat < 1)) schedule();
+      if (presentation < 1 || visit || teleport || materialization < 1 || current !== target || look !== aim || posing || blink < 1 || (inviting && beat < 1)) schedule();
     }
     function schedule() {
       if (!frame && !disposed) frame = requestAnimationFrame(update);
