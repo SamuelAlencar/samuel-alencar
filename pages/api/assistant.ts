@@ -12,6 +12,7 @@ import {
 	retrieve,
 	anonymousQuestion,
 	inScope,
+	asksBirthplace,
 } from "../../assistant/server/retrieval";
 import {
 	unsafe,
@@ -160,7 +161,9 @@ export default async function handler(
 			)
 				await saveGap(anonymousQuestion(question, facts));
 			return res.json({
-				text: related
+				text: asksBirthplace(question)
+					? "Ainda não tenho uma informação confirmada sobre a cidade onde o Samuel nasceu."
+					: related
 					? "Ainda não tenho informações suficientes para responder com segurança. Você também pode falar diretamente com o Samuel."
 					: "Minha especialidade é a trajetória do Samuel. Quer conhecer os projetos dele?",
 				status: related ? "unknown" : "answered",
@@ -175,7 +178,7 @@ export default async function handler(
 		const actions: Action[] =
 			topic === "contato"
 				? ["email", "whatsapp", "linkedin", "github"]
-				: [topic];
+				: [...new Set(selected.map(f => f.topic))];
 		return res.json({
 			text: selected.map((f) => f.text).join("\n\n"),
 			actions,
@@ -185,7 +188,7 @@ export default async function handler(
 	} catch {
 		return res
 			.status(503)
-			.json({ error: "O assistente está temporariamente indisponível." });
+			.json({ error: "A SAM.IA está temporariamente indisponível." });
 	} finally {
 		if (held) await release(lease).catch(() => undefined);
 	}

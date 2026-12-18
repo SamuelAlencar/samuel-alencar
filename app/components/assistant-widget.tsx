@@ -11,9 +11,26 @@ export function AssistantWidget({
 	const [open, setOpen] = useState(false),
 		[loaded, setLoaded] = useState(false),
 		[invite, setInvite] = useState(false);
+	const [preview, setPreview] = useState(false);
+	const introduced = useRef(false);
+	const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+	useEffect(() => () => clearTimeout(closeTimer.current), []);
 	const trigger = useRef<HTMLButtonElement>(null);
+	function rememberInvite() {
+		introduced.current = true;
+		try { sessionStorage.setItem("samuel-chat-invite", "1"); } catch {}
+	}
+	function previewInvite() {
+		if (open) return;
+		rememberInvite();
+		setPreview(true);
+	}
+	function endPreview() {
+		setPreview(false);
+	}
 	useEffect(() => {
 		const timer = setTimeout(() => {
+			if (introduced.current) return;
 			try {
 				if (sessionStorage.getItem("samuel-chat-invite")) return;
 				sessionStorage.setItem("samuel-chat-invite", "1");
@@ -23,6 +40,8 @@ export function AssistantWidget({
 		return () => clearTimeout(timer);
 	}, []);
 	function show() {
+		rememberInvite();
+		setPreview(false);
 		setInvite(false);
 		setLoaded(true);
 		setOpen(true);
@@ -37,26 +56,34 @@ export function AssistantWidget({
 	const [mood,setMood]=useState<import("../../assistant/shared").RobotMood>("idle");
 	useEffect(()=>{window.dispatchEvent(new Event("assistant-mood"));},[mood]);
 	return (
-		<div ref={anchor} className={styles.layer} data-open={open} data-mood={mood}>
+		<div ref={anchor} className={styles.layer} data-open={open} data-mood={mood}
+			onPointerEnter={() => clearTimeout(closeTimer.current)}
+			onPointerLeave={() => {
+				clearTimeout(closeTimer.current);
+				closeTimer.current = setTimeout(endPreview, 500);
+			}}
+			onBlur={event=>{if (!event.currentTarget.contains(event.relatedTarget)) endPreview();}}
+			onKeyDown={event=>{if(event.key==="Escape" && !open){setInvite(false);endPreview();}}}>
 			<button
 				type="button"
 				ref={trigger}
+				data-assistant-trigger
 				className={styles.robot}
-				aria-label="Conversar com o assistente do Samuel"
+				aria-label="Conversar com a SAM.IA"
 				aria-expanded={open}
-				onPointerEnter={()=>{if(!open)setMood("hover");}}
-				onPointerLeave={()=>{if(!open)setMood("idle");}}
+				onPointerEnter={event=>{if(event.pointerType==="mouse") previewInvite();}}
+				onFocus={event=>{if(event.currentTarget.matches(":focus-visible")) previewInvite();}}
 				onClick={() => (open ? hide(false) : show())}
 			/>
-			{invite && !open && (
+			{(invite || preview) && !open && (
 				<aside className={styles.invite}>
 					<button type="button" onClick={show}>
-						👋 Olá! Quer saber alguma coisa sobre o Samuel?
+						👋 Oi! Sou a SAM.IA, a assistente de IA do Samuel. Quer que eu te conte como ele começou ou te mostre um projeto dele? Vamos conversar!
 					</button>
 					<button
 						type="button"
 						aria-label="Dispensar convite"
-						onClick={() => setInvite(false)}
+						onClick={() => {setInvite(false);endPreview();}}
 					>
 						×
 					</button>

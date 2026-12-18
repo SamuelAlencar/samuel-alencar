@@ -50,6 +50,7 @@ function near(a: string, b: string) {
 	return edits + a.length - i + b.length - j <= 1 ? 0.75 : 0;
 }
 export function retrieve(question: string, facts: Fact[], context: string[]) {
+	if (asksBirthplace(question)) return facts.filter(f => f.topic === "sobre" && /\b(naturalidade|cidade natal|local de nascimento|nasceu em)\b/.test(normalize(f.tags+" "+f.text))).slice(0,1);
 	const text = normalize(question),
 		exact = faq.find(([pattern]) => pattern.test(text));
 	if (exact) return facts.filter((f) => f.id === exact[1]);
@@ -91,7 +92,11 @@ export function retrieve(question: string, facts: Fact[], context: string[]) {
 		.slice(0, 3)
 		.map((r) => r.f);
 }
+export function asksBirthplace(question:string) {
+	return /^(?:e )?(?:(?:onde|(?:em )?que cidade|em qual cidade) (?:(?:o )?samuel |ele )?nasceu(?: mesmo)?|(?:qual (?:e )?)?(?:(?:a|o|sua|seu) )?(?:naturalidade|cidade natal|local de nascimento)(?: dele| do samuel)?)$/.test(normalize(question));
+}
 export function questionTopic(question: string) {
+	if (asksBirthplace(question)) return "Biografia";
 	const s = normalize(question);
 	if (/\b(formacao|faculdade|curso|certificacao|certificacoes)\b/.test(s))
 		return "Formação";
@@ -101,6 +106,7 @@ export function questionTopic(question: string) {
 	return "Experiência profissional";
 }
 export function inScope(q: string) {
+	if (asksBirthplace(q)) return true;
 	return /\b(samuel|dele|ele|carreira|experiencia|curriculo|formacao|portfolio|projetos?|tecnologias?|certificac\w+|trabalhou|desenvolveu)\b/.test(
 		normalize(q),
 	);
@@ -111,6 +117,7 @@ const safeSubjects =
 		" ",
 	);
 export function anonymousQuestion(q: string, facts: Fact[]) {
+	if (asksBirthplace(q)) return {category:"Biografia",question:"Em que cidade Samuel nasceu?",key:"Biografia|naturalidade"};
 	const tokens = terms(q);
 	const subjects = safeSubjects.filter((s) => tokens.includes(s));
 	const companies = [

@@ -1,4 +1,14 @@
 import {test,expect} from "@playwright/test";
+test("SAM.IA mostra a apresentação ao passar o mouse sem acender o brilho",async({page})=>{
+ await page.addInitScript(()=>sessionStorage.setItem("samuel-chat-invite","1"));
+ await page.goto("/");
+ const robot=page.getByRole("button",{name:"Conversar com a SAM.IA"});
+ const invite=page.getByRole("button",{name:/Oi! Sou a SAM\.IA/});
+ await robot.hover();await expect(invite).toBeVisible();
+ await expect(robot).toHaveCSS("box-shadow","none");
+ await page.mouse.move(1,1);await expect(invite).toBeHidden();
+ await robot.hover();await invite.click();await expect(page.getByRole("textbox",{name:"Sua pergunta"})).toBeFocused();
+});
 test("contexto assinado fica limitado à sessão emissora",async({request,playwright})=>{
  const headers={Origin:"http://localhost:3187"};
  const reply=await request.post("/api/assistant",{headers,data:{question:"Quem é o Samuel?"}});
@@ -14,7 +24,7 @@ test("contexto assinado fica limitado à sessão emissora",async({request,playwr
 });
 for (const width of [390,1280])test("conversa pública a "+width+"px",async({page})=>{
  await page.setViewportSize({width,height:800});await page.goto("/");
- const robot=page.getByRole("button",{name:"Conversar com o assistente do Samuel"});await robot.click();
+ const robot=page.getByRole("button",{name:"Conversar com a SAM.IA"});await robot.click();
  const input=page.getByRole("textbox",{name:"Sua pergunta"});await expect(input).toBeFocused();
  await input.fill("Quem é o Samuel?");await input.press("Enter");await expect(page.getByRole("log")).toContainText("desenvolvedor full stack sênior");
  await input.press("Escape");await expect(input).toBeHidden();await expect(robot).toBeFocused();

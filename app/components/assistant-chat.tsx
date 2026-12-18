@@ -7,6 +7,7 @@ import {
 	type Answer,
 	type Action,
 } from "../../assistant/shared";
+import { drawSamAvatar } from "./tunnel-lights";
 import { profile } from "../data/portfolio";
 import { sitePath } from "../lib/site-path";
 import styles from "./assistant.module.css";
@@ -22,6 +23,8 @@ function href(action: Action) {
 		email: "mailto:" + profile.email,
 		linkedin: profile.linkedin,
 		github: profile.github,
+		instagram: "https://www.instagram.com/samuelnalencar/",
+		facebook: "https://www.facebook.com/samuel.nascimento.311/",
 		whatsapp: profile.whatsapp,
 		cv: sitePath("/curriculo-samuel-alencar.pdf"),
 	};
@@ -150,7 +153,7 @@ export default function Chat({
 				throw new Error(
 					r.status === 429
 						? "Muitas perguntas. Tente novamente em instantes."
-						: "O assistente está indisponível. Tente novamente.",
+						: "A SAM.IA está indisponível. Tente novamente.",
 				);
 			const answer: Answer & { context?: string } = await r.json();
 			if (request.current !== ctrl) return;
@@ -185,7 +188,7 @@ export default function Chat({
 		<section
 			hidden={!open}
 			role="dialog"
-			aria-label="Assistente virtual do Samuel"
+			aria-label="SAM.IA, assistente virtual do Samuel"
 			className={styles.chat}
 			onKeyDown={(e) => {
 				if (e.key === "Escape") {
@@ -195,10 +198,8 @@ export default function Chat({
 			}}
 		>
 			<header>
-				<span className={styles.avatar} aria-hidden="true">
-					••
-				</span>
-				<strong>Assistente do Samuel</strong>
+				<canvas ref={drawSamAvatar} width={120} height={100} className={styles.avatar} aria-hidden="true" />
+				<strong>SAM.IA</strong>
 				<button type="button" onClick={reset} aria-label="Nova conversa">
 					↻
 				</button>

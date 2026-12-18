@@ -338,7 +338,7 @@ export default function PortfolioScene({ networks }: { networks: Collections }) 
       pointer = { x: e.clientX - bounds.left, y: e.clientY - bounds.top };
       aim = reduce.matches ? 0 : pointer.x / bounds.width * 2 - 1;
       const link = e.target.closest("a[href], button, summary, [role='button'], [role='link']");
-      const control = link?.closest(":disabled, [aria-disabled='true'], [inert]") ? null : link;
+      const control = link?.closest("[data-assistant-trigger], :disabled, [aria-disabled='true'], [inert]") ? null : link;
       if (control !== hovered) {
         hovered = control;
         gestureStart = performance.now();

@@ -97,7 +97,7 @@ export default function Home() {
           })),
           {
             id: "cv", title: "Currículo", meta: "PDF",
-            detail: <><p>Samuel do Nascimento de Alencar · Desenvolvedor Full Stack Sênior | Software Engineer</p>
+            detail: <><p>{profile.fullName} · Desenvolvedor Full Stack Sênior | Software Engineer</p>
               <a href={sitePath("/curriculo-samuel-alencar.pdf")} download>Baixar currículo ↓</a></>,
           },
         ],

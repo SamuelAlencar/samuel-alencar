@@ -8,6 +8,8 @@ export const actions = {
 	cv: "Baixar currículo",
 	linkedin: "LinkedIn",
 	github: "GitHub",
+	instagram: "Instagram",
+	facebook: "Facebook",
 	whatsapp: "WhatsApp",
 	email: "Enviar e-mail",
 } as const;
@@ -40,4 +42,4 @@ export const suggestions = [
 	"Conte uma curiosidade sobre o Samuel.",
 ];
 export const greeting =
-	"Olá! 👋 Eu sou o assistente virtual do Samuel.\n\nConheço um pouco sobre a trajetória dele, suas experiências, os projetos que desenvolveu e as tecnologias com que trabalha.\n\nFique à vontade para perguntar o que quiser sobre ele! 😊";
+	"Olá! 👋 Eu sou a SAM.IA, assistente virtual do Samuel.\n\nConheço um pouco sobre a trajetória dele, suas experiências, os projetos que desenvolveu e as tecnologias com que trabalha.\n\nFique à vontade para perguntar o que quiser sobre ele! 😊";

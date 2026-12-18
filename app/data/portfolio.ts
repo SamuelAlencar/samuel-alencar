@@ -1,5 +1,6 @@
 // Os dados ficam separados da interface para facilitar a atualização do portfólio.
 export const profile = {
+  fullName: "Samuel do Nascimento de Alencar",
   email: "samuel.d.alencar@gmail.com",
   phone: "(11) 95242-4064",
   whatsapp: "https://wa.me/5511952424064",
